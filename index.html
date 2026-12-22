@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Método Magec · App del paciente</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Lexend+Deca:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --dark:#162a2b; --sage:#5E6C5B; --sand:#DDD9D0; --gold:#e3b23c;
+  --bg:#ebe8e1; --card:#fbfaf7; --ink:#162a2b; --muted:#5E6C5B; --line:#d3cec3;
+  --sage-soft:#e4e8e1; --gold-soft:#f7ebc8; --bad:#b5483b; --bad-soft:#f6e1dd; --ok:#5E6C5B;
+  --fs:1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#c9c4b8;font-family:"Lexend Deca",system-ui,sans-serif;color:var(--ink)}
+.phone{max-width:430px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;padding-bottom:110px;font-size:calc(17px*var(--fs))}
+.phone.withbar{padding-bottom:200px}
+h1,h2,h3,.serif{font-family:"Playfair Display",Georgia,serif}
+header{background:var(--dark);color:var(--sand);padding:16px 18px 24px;border-radius:0 0 24px 24px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-weight:600;font-size:.72em;letter-spacing:2.5px;color:var(--gold)}
+.afont{background:rgba(221,217,208,.14);border:1px solid rgba(221,217,208,.3);color:var(--sand);font:inherit;font-weight:600;border-radius:12px;padding:6px 12px;font-size:.85em;cursor:pointer}
+.back{background:none;border:0;color:var(--sand);font:inherit;font-weight:500;font-size:.95em;padding:6px 0 0;cursor:pointer;opacity:.9}
+h1{margin:10px 0 2px;font-size:1.75em;color:#fff;font-weight:700}
+.sub{color:var(--sand);opacity:.85;font-size:.95em;font-weight:300}
+h2{font-size:1.3em;margin:24px 2px 10px}
+main{padding:0 16px}
+.progress{display:flex;gap:6px;margin-top:14px}
+.progress i{flex:1;height:8px;border-radius:8px;background:rgba(221,217,208,.25)}
+.progress i.on{background:var(--gold)}
+.card{background:var(--card);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(22,42,43,.06)}
+.step{display:inline-block;background:var(--sage-soft);color:var(--sage);font-weight:600;border-radius:10px;padding:4px 10px;font-size:.75em;margin-bottom:6px;letter-spacing:.3px}
+.q{font-weight:600;font-size:1.05em;margin:4px 0 12px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:17px;font:inherit;font-weight:600;font-size:1.05em;cursor:pointer}
+.btn.gold{background:var(--gold);color:var(--dark)}
+.btn.dark{background:var(--dark);color:#fff}
+.btn.ghost{background:var(--sage-soft);color:var(--dark)}
+.btn:active{transform:scale(.98)}
+/* semana */
+.current{background:var(--card);border-radius:20px;padding:14px 16px;margin-top:-14px;box-shadow:0 4px 14px rgba(22,42,43,.08);display:flex;align-items:center;justify-content:space-between}
+.current b{font-family:"Playfair Display",serif;font-size:1.3em}
+.current span{font-size:.8em;background:var(--gold);color:var(--dark);padding:5px 10px;border-radius:999px;font-weight:600}
+.oldbanner{background:var(--gold-soft);border-radius:16px;padding:12px 14px;margin-top:-14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:500}
+.oldbanner button{border:0;background:var(--dark);color:#fff;font:inherit;font-weight:600;border-radius:12px;padding:10px 12px;font-size:.85em;cursor:pointer}
+.day{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:16px;margin:12px 0;cursor:pointer;box-shadow:0 2px 8px rgba(22,42,43,.05)}
+.day .num{width:56px;height:56px;border-radius:16px;background:var(--sand);color:var(--dark);display:grid;place-items:center;font-family:"Playfair Display",serif;font-weight:700;font-size:1.5em;flex:none}
+.day.done .num{background:var(--sage);color:#fff}
+.day .t{flex:1}.day .t b{display:block;font-size:1.1em;font-weight:600}.day .t span{color:var(--muted);font-size:.85em}
+.day .go{font-size:1.6em;color:var(--gold);font-weight:700}
+.weeks button{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin:8px 0;font:inherit;font-weight:600;color:var(--dark);cursor:pointer}
+.weeks button small{color:var(--muted);font-weight:400}
+/* selección */
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.grid button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 0;font:inherit;font-weight:600;font-size:1.05em;color:var(--dark);cursor:pointer}
+.grid button.sel{background:var(--gold);border:3px solid var(--dark);color:var(--dark);font-weight:800;transform:scale(1.08);box-shadow:0 4px 10px rgba(22,42,43,.25);position:relative;z-index:1}
+.grid button.low{color:var(--bad);border-color:#e8c5bf}
+.grid button.low.sel{background:var(--gold);border-color:var(--bad);color:var(--bad)}
+.satread{margin-top:10px;display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 12px;font-weight:600;min-height:46px;background:var(--gold-soft);border:2px solid var(--gold)}
+.satread.empty{background:none;border:2px dashed var(--line);color:var(--muted);font-weight:400;font-size:.9em}
+.satread.low{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.choice{display:flex;flex-direction:column;gap:8px}
+.choice button{display:flex;align-items:center;gap:12px;border:3px solid var(--line);background:#fff;border-radius:16px;padding:14px;font:inherit;font-weight:600;font-size:1.02em;color:var(--dark);text-align:left;cursor:pointer}
+.choice button span{font-size:1.6em}
+.choice button.sel{background:var(--gold);border-color:var(--dark)}
+.motivos{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.motivos button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;font:inherit;font-weight:500;font-size:.9em;color:var(--dark);cursor:pointer}
+.motivos button.sel{background:var(--gold);border-color:var(--dark);font-weight:700}
+.locked{text-align:center;color:var(--muted);font-weight:300}
+.locked .big{font-size:2.2em}
+.linkbtn{background:none;border:0;color:var(--sage);font:inherit;font-size:.8em;text-decoration:underline;cursor:pointer;margin-top:6px}
+.sentbox{background:var(--sage-soft);border-radius:14px;padding:12px 14px}
+.sentbox b{display:block;margin-bottom:4px}
+.sentbox p{margin:6px 0 0;font-weight:300;font-style:italic}
+.borg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.borg button{border:3px solid transparent;border-radius:12px;padding:6px 0 4px;font:inherit;cursor:pointer;color:var(--dark);line-height:1.1}
+.borg button b{display:block;font-size:1.15em}
+.borg button i{font-style:normal;font-size:1.05em}
+.borg button.sel{border-color:var(--dark);box-shadow:0 0 0 2px #fff inset;transform:scale(1.05)}
+.borgread{margin-top:10px;display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 12px;font-weight:600;min-height:46px;background:var(--sand)}
+.borgread .f{font-size:1.5em}
+.borgread.empty{background:none;border:2px dashed var(--line);color:var(--muted);font-weight:400;font-size:.9em}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{height:58px;border-radius:14px;border:0;background:var(--sage-soft);color:var(--dark);font:inherit;font-weight:700;cursor:pointer}
+.stepper .s{width:58px;font-size:.9em}.stepper .b{width:58px;font-size:1.8em}
+.stepper .val{flex:1;text-align:center;font-family:"Playfair Display",serif;font-size:2.3em;font-weight:700;line-height:1}
+.stepper .val small{display:block;font-family:"Lexend Deca",system-ui,sans-serif;font-size:.32em;color:var(--muted);font-weight:400;margin-top:4px}
+/* ejercicios */
+.ex{border-left:6px solid var(--gold)}
+.ex h3{margin:2px 0 8px;font-size:1.25em}
+.dose{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.dose span{background:var(--gold-soft);color:#6b4f0e;border-radius:10px;padding:6px 10px;font-weight:600;font-size:.85em}
+.video{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#2a4446,var(--dark));aspect-ratio:16/9;display:grid;place-items:center;color:#fff;text-decoration:none;margin-bottom:12px;cursor:pointer}
+.video .play{width:66px;height:66px;border-radius:50%;background:var(--gold);display:grid;place-items:center}
+.video .play:after{content:"";border-left:22px solid var(--dark);border-top:14px solid transparent;border-bottom:14px solid transparent;margin-left:6px}
+.video .cap{position:absolute;bottom:8px;left:12px;right:12px;font-weight:500;font-size:.8em}
+.check{display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;font:inherit;font-weight:600;width:100%;font-size:1em;color:var(--dark);cursor:pointer}
+.check.on{background:var(--sage);border-color:var(--sage);color:#fff}
+.mood{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mood button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 4px;font:inherit;font-weight:500;font-size:.8em;color:var(--dark);cursor:pointer}
+.mood button span{display:block;font-size:1.9em}
+.mood button.sel{border-color:var(--dark);background:var(--gold-soft)}
+textarea{width:100%;min-height:100px;border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;resize:vertical;background:#fff;color:var(--dark)}
+.hint{color:var(--muted);font-size:.82em;margin:8px 0 0;font-weight:300}
+/* barra de acción fija */
+.actions{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(56px + env(safe-area-inset-bottom));width:100%;max-width:430px;padding:10px 16px;display:flex;gap:10px;background:linear-gradient(to top,var(--bg) 70%,rgba(235,232,225,0));z-index:5}
+.actions button{border:0;border-radius:16px;padding:17px 10px;font:inherit;font-weight:600;font-size:1.05em;cursor:pointer}
+.actions .prev{flex:1;background:var(--card);color:var(--dark);border:2px solid var(--dark)}
+.actions .next{flex:2;background:var(--gold);color:var(--dark);box-shadow:0 4px 12px rgba(227,178,60,.4)}
+.actions .next.off{background:#e9dcb8;box-shadow:none;color:#7d7363}
+/* pestañas */
+nav.tabs{position:sticky;top:0;max-width:430px;margin:0 auto;background:var(--dark);display:flex;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;z-index:6;border-bottom:1px solid rgba(221,217,208,.14)}
+nav.tabs button{flex:1;border:0;background:none;font:inherit;font-weight:600;color:var(--sand);padding:6px 4px;border-radius:14px;font-size:.85em;cursor:pointer}
+nav.tabs button span{display:block;font-size:1.35em;margin-bottom:1px}
+nav.tabs button.on{background:var(--gold);color:var(--dark)}
+.bloque{display:flex;align-items:center;gap:10px;margin:22px 2px 10px}
+.bloque span{background:var(--dark);color:var(--gold);font-weight:600;font-size:.72em;letter-spacing:1.5px;border-radius:10px;padding:5px 10px;white-space:nowrap}
+.bloque b{font-family:"Playfair Display",Georgia,serif;font-size:1.15em;color:var(--dark)}
+/* biblioteca */
+.cats{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px}
+.cats button{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:9px 15px;font:inherit;font-weight:500;font-size:.88em;color:var(--dark);cursor:pointer}
+.cats button.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.res{display:flex;gap:14px;align-items:center;cursor:pointer}
+.res .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:1.6em;flex:none;background:var(--sand)}
+.res b{display:block;font-weight:600}.res span{color:var(--muted);font-size:.85em}
+/* diario */
+.strip{display:flex;gap:6px;margin-top:4px}
+.strip div{flex:1;text-align:center;font-size:.72em;color:var(--muted)}
+.strip div i{display:grid;place-items:center;height:40px;border-radius:10px;font-style:normal;font-weight:700;font-size:1.3em;color:var(--dark);margin-bottom:4px;background:var(--sand)}
+.entry{display:flex;gap:12px}
+.entry .dot{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:700;flex:none}
+.entry .d{font-size:.8em;color:var(--muted)}.entry .d::first-letter{text-transform:uppercase}
+.entry .l{font-weight:600;margin:2px 0}
+.entry p{margin:6px 0 0;line-height:1.45;font-weight:300}
+.saved{background:var(--sage-soft);border-radius:14px;padding:12px;font-weight:500}
+/* hojas */
+.overlay{position:fixed;inset:0;background:rgba(22,42,43,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.overlay.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:24px 20px 30px;font-size:calc(17px*var(--fs))}
+.sheet .big{font-size:3em;text-align:center}
+.sheet h3{text-align:center;margin:6px 0 10px;font-size:1.4em}
+.sheet ul{padding-left:20px;line-height:1.55}
+.sheet .btn+.btn{margin-top:8px}
+.done-hero{text-align:center;padding:26px 12px}
+.done-hero .big{font-size:3.6em}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px;font-size:.8em}
+.summary .h{font-weight:600;color:var(--muted);background:none;padding:4px}
+.summary div{background:var(--sage-soft);border-radius:10px;padding:8px 4px;font-weight:500}
+.summary div b{display:block;font-size:1.3em;color:var(--dark)}
+.proto{background:var(--gold-soft);border:1px dashed var(--gold);color:#6b4f0e;border-radius:14px;padding:10px 12px;font-size:.78em;margin:18px 0;font-weight:300}
+/* v4: series, mensajes, carga */
+.serie{display:grid;grid-template-columns:46px 1fr 1fr 48px;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.serie:first-of-type{border-top:0}
+.serie .n{font-weight:700;font-size:.85em;color:var(--muted);line-height:1.1}
+.serie .n small{display:block;font-weight:400;font-size:.8em}
+.mini{display:flex;align-items:center;justify-content:space-between;background:#fff;border:2px solid var(--line);border-radius:12px;height:48px;overflow:hidden}
+.mini button{width:34px;height:100%;border:0;background:var(--sage-soft);font:inherit;font-weight:700;font-size:1.2em;color:var(--dark);cursor:pointer}
+.mini span{flex:1;text-align:center;font-weight:700;font-size:1.05em;line-height:1}
+.mini span small{display:block;font-size:.6em;font-weight:400;color:var(--muted)}
+.tick{height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:1.3em;cursor:pointer;color:var(--muted)}
+.tick.on{background:var(--sage);border-color:var(--sage);color:#fff}
+.serie.done .mini{border-color:var(--sage)}
+.seriesbox{background:var(--bg);border-radius:14px;padding:4px 10px;margin-top:4px}
+.seriestit{font-size:.78em;color:var(--muted);margin:10px 0 2px;display:flex;justify-content:space-between}
+.incompleto{width:100%;margin-top:8px;background:var(--bad);border:2px solid var(--bad);color:#fff;border-radius:14px;padding:15px 14px;font:inherit;font-weight:700;font-size:1.02em;cursor:pointer}
+.dosmom{width:100%;margin-top:14px;background:var(--sage);border:2px solid var(--sage);color:#fff;border-radius:14px;padding:15px 14px;font:inherit;font-weight:700;font-size:1.02em;cursor:pointer}
+ #tour{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
+#tour.on{display:block}
+body.tourfoco #actions{visibility:hidden}
+#tour .hole{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(10,22,23,.74);transition:top .5s cubic-bezier(.2,.8,.2,1),left .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1)}
+#tour .hole::after{content:'';position:absolute;inset:-5px;border:3px solid var(--gold);border-radius:22px;animation:tpulso 1.5s ease-out infinite}
+#tour .hole.nada::after{display:none}
+@keyframes tpulso{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.07)}}
+#tour .bub{position:fixed;left:50%;transform:translateX(-50%);width:min(392px,calc(100% - 28px));background:#fff;border-radius:20px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);pointer-events:auto;transition:top .45s cubic-bezier(.2,.8,.2,1)}
+#tour .bub.anim{animation:tentra .5s cubic-bezier(.2,.9,.3,1.25)}
+#tour .bub.anim h4,#tour .bub.anim p{animation:tsube .55s .12s both}
+@keyframes tentra{from{opacity:0;transform:translate(-50%,18px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes tsube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#tour .bt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#tour .chip{background:var(--gold);color:var(--dark);font-weight:700;font-size:.72em;letter-spacing:.4px;border-radius:20px;padding:4px 10px;text-transform:uppercase}
+#tour .sk{background:none;border:0;color:var(--muted);font:inherit;font-size:.78em;cursor:pointer;padding:4px}
+#tour h4{font-family:"Playfair Display",Georgia,serif;font-size:1.3em;margin:4px 0 6px;color:var(--dark);line-height:1.2}
+#tour p{margin:0;line-height:1.45;color:var(--dark)}
+#tour .go{width:100%;margin-top:12px;background:var(--gold);border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;color:var(--dark);cursor:pointer}
+#tour .mira{margin-top:10px;font-size:.85em;font-weight:600;color:var(--sage);animation:tlate 1.2s ease-in-out infinite}
+@keyframes tlate{50%{opacity:.45}}
+.tbtns{display:flex;gap:6px;align-items:center}
+.afont.wa{background:#25D366;border-color:#25D366;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+a.btn{text-align:center;text-decoration:none;box-sizing:border-box}
+.nopulsi{width:100%;margin:2px 0 12px;background:none;border:2px dashed #9a9384;color:var(--dark);border-radius:14px;padding:13px;font:inherit;font-weight:600;cursor:pointer}
+.sinp p{margin:4px 0 0;line-height:1.45}
+.nopuedo{width:100%;margin-top:14px;background:#fff;border:2px solid var(--bad);color:var(--bad);border-radius:14px;padding:14px;font:inherit;font-weight:700;cursor:pointer}
+.alarma{background:var(--bad-soft);color:var(--bad);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:.9em;line-height:1.45}
+.choice button small{display:block;font-weight:300;font-size:.82em;color:var(--muted)}
+.cronobtn{width:100%;margin-top:12px;background:var(--dark);color:var(--sand);border:0;border-radius:14px;padding:13px;font:inherit;font-weight:600;cursor:pointer}
+.crono{position:relative;width:210px;height:210px;margin:6px auto 4px}
+.crono svg{width:210px;height:210px;transform:rotate(-90deg)}
+.crono .cbg{fill:none;stroke:var(--sand);stroke-width:12}
+.crono .cfg{fill:none;stroke:var(--gold);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.crono.fin .cfg{stroke:var(--sage)}
+.crono .ctime{position:absolute;inset:0;display:grid;place-items:center;font-family:"Playfair Display",serif;font-size:3.2em;font-weight:700;color:var(--dark)}
+.crono.fin .ctime{font-size:2em;color:var(--sage);animation:tpulso2 1s ease-in-out infinite}
+@keyframes tpulso2{50%{transform:scale(1.08)}}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}.sheet .row2 .btn+.btn{margin-top:0}
+.practica{background:var(--dark);color:var(--gold);border-radius:14px;padding:10px 14px;margin:12px 0 0;font-weight:600;font-size:.88em;line-height:1.35}
+.practica small{display:block;color:var(--sand);font-weight:300}
+.guia{background:var(--gold-soft);border-left:6px solid var(--gold);border-radius:16px;padding:14px 16px;margin:14px 0}
+.guia b.t{display:block;font-size:.78em;letter-spacing:.4px;color:#6b4f0e;margin-bottom:6px}
+.guia p{margin:6px 0;font-weight:400;line-height:1.35}
+.guia ol{margin:6px 0 6px 20px;padding:0;line-height:1.4}
+.guia ol li{margin:3px 0}
+.guia .cg{background:none;border:0;color:#6b4f0e;text-decoration:underline;font:inherit;font-size:.85em;padding:6px 0 0;cursor:pointer}
+.opc{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.opc button{border:2px solid var(--sage);background:#fff;color:var(--dark);border-radius:14px;padding:13px;font:inherit;font-weight:600;cursor:pointer}
+.opc button.sec{border-color:var(--line);font-weight:400;color:var(--muted)}
+.msgfisio{background:var(--gold-soft);border-left:6px solid var(--gold);border-radius:16px;padding:14px 16px;margin-top:14px}
+.msgfisio b{display:block;font-size:.8em;color:#6b4f0e;margin-bottom:4px}
+.aviso{background:var(--bad-soft);color:var(--bad);border-radius:14px;padding:12px 14px;font-weight:500;margin:10px 0}
+.loading{display:grid;place-items:center;min-height:70vh;text-align:center;color:var(--muted)}
+.loading .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--sand);border-top-color:var(--gold);animation:g 1s linear infinite;margin:0 auto 14px}
+@keyframes g{to{transform:rotate(360deg)}}
+.day.part .num{background:var(--bad-soft);color:var(--bad)}
+.ytframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}
+.demo{background:var(--gold-soft);border:1px dashed var(--gold);color:#6b4f0e;border-radius:12px;padding:8px 12px;font-size:.75em;margin:14px 0;font-weight:300}
+</style>
+</head>
+<body>
+<nav class="tabs" id="tabs">
+  <button data-tab="rutina"><span>🏃</span>Mi rutina</button>
+  <button data-tab="diario"><span>📔</span>Mi diario</button>
+  <button data-tab="biblioteca"><span>📚</span>Biblioteca</button>
+</nav>
+<div class="phone" id="app"></div>
+<div class="actions" id="actions"></div>
+<div class="overlay" id="ov"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ════════════════════════ CONEXIÓN ════════════════════════
+ * En la versión real, API_URL es la dirección del despliegue "API del paciente" del puente
+ * y el enlace personal trae el token: https://app.metodomagec.com/#t=XXXX
+ * Sin token (o sin API_URL) la app funciona en MODO DEMO con datos inventados.            */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzAnMULgxOJWXPQdjZZVjpvf3VEEOCcaI3EPbJ5ybOGymanzBuDv9IZcRNgNLj3PEjp/exec';
+// El token llega en el enlace (#t=…). Se guarda en el móvil por si el acceso directo de la pantalla
+// de inicio se abre sin el fragmento (pasa en algunos iPhone y Android).
+const TOKEN = (() => {
+  const enEnlace = (location.hash.match(/t=([a-f0-9]{32,})/) || [])[1] || '';
+  try {
+    if (enEnlace) localStorage.setItem('magec-t', enEnlace);
+    return enEnlace || localStorage.getItem('magec-t') || '';
+  } catch (e) { return enEnlace; }
+})();
+const MODO = API_URL && TOKEN ? 'real' : 'demo';
+
+const API = {
+  async llamar(accion, datos) {
+    if (MODO === 'demo') return DEMO.llamar(accion, datos);
+    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ accion, token: TOKEN, datos: datos || {} }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Error');
+    return j.datos;
+  }
+};
+
+/* ════════════════════════ DATOS DE DEMOSTRACIÓN ════════════════════════
+ * Mismo formato que devuelve el puente (obtenerPlan).                    */
+const DEMO = (() => {
+  const serie = (n, rep, esf, pau, repes = '', peso = '') => Array.from({ length: n }, (_, i) => ({ serie: i + 1, repesObjetivo: rep, esfuerzo: esf, pausa: pau, repes, peso }));
+  const plan = {
+    nombre: 'Carmen',
+    seguridad: { SPO2_MIN: 88, BORG_MAX: 6 },
+    semanas: [
+      { semana: 1, dias: [
+        { dia: 1, fuerza: [
+          { orden: 1, nombre: 'Respiración diafragmática con labios fruncidos', especificaciones: 'Sentada, 5 respiraciones por serie', video: '', series: serie(2, '5', '3', '1 min', '5', '0') },
+          { orden: 2, nombre: 'Press Militar con botella', especificaciones: 'Paquete de 1 kg', video: '', series: serie(3, '6', '6', '2 min', '6', '1') } ], cardio: [] },
+        { dia: 2, fuerza: [ { orden: 1, nombre: 'Peso muerto con palo', especificaciones: '', video: '', series: serie(3, '6', '6', '2 min', '6', '0') } ],
+          cardio: [ { indice: 0, protocolo: 'Caminar por casa', especificaciones: 'Cada serie son 100 pasos', series: '5', tiempo: 'El que necesites', esfuerzo: '5x6', pausa: '2 min', video: '' } ] } ] },
+      { semana: 2, dias: [
+        { dia: 1, fuerza: [
+          { orden: 1, nombre: 'Respiración diafragmática con labios fruncidos', especificaciones: 'Sentada, 5 respiraciones por serie', video: '', series: serie(3, '5', '3', '1 min') },
+          { orden: 2, nombre: 'Press Militar con botella', especificaciones: 'Paquete de 1 kg', video: '', series: serie(3, '8', '6', '2 min') },
+          { orden: 3, nombre: 'Sentadilla en silla', especificaciones: 'Con apoyo en la mesa', video: '', series: serie(3, '8', '6', '2 min') } ], cardio: [] },
+        { dia: 2, fuerza: [ { orden: 1, nombre: 'Peso muerto con palo', especificaciones: '', video: '', series: serie(3, '8', '6', '2 min') } ],
+          cardio: [ { indice: 0, protocolo: 'Caminar por casa', especificaciones: 'Cada serie son 100 pasos', series: '6', tiempo: 'El que necesites', esfuerzo: '6x6', pausa: '2 min', video: '' } ] },
+        { dia: 3, fuerza: [ { orden: 1, nombre: 'Elevación frontal de brazos con botella', especificaciones: 'Botella de 0,5 L', video: '', series: serie(3, '8', '6', '2 min') },
+          { orden: 2, nombre: 'Respiración diafragmática', especificaciones: 'Tumbada', video: '', series: serie(2, '10', '3', '1 min') } ], cardio: [] } ] }
+    ],
+    biblioteca: [
+      { titulo: 'Qué hacer si me falta el aire', categoria: 'Respirar mejor', tipo: 'Vídeo', url: '', video: '' },
+      { titulo: 'Posiciones que alivian el ahogo', categoria: 'Respirar mejor', tipo: 'PDF', url: '', video: '' },
+      { titulo: 'Cómo usar el cartucho presurizado', categoria: 'Inhaladores', tipo: 'Vídeo', url: '', video: '' },
+      { titulo: 'Ducharse ahorrando energía', categoria: 'Día a día', tipo: 'Vídeo', url: '', video: '' },
+      { titulo: '¿Qué es la EPOC? Explicado fácil', categoria: 'Mi enfermedad', tipo: 'Vídeo', url: '', video: '' },
+      { titulo: 'Señales de alarma: cuándo llamar', categoria: 'Mi enfermedad', tipo: 'PDF', url: '', video: '' }
+    ],
+    diario: [], valoraciones: [],
+    mensajes: [ { fecha: new Date(Date.now() - 864e5).toISOString(), autor: 'fisio', texto: '¡Muy bien la semana pasada, Carmen! Esta semana subimos un poco las repeticiones. Si te cuesta, avísame.' } ],
+    sesiones: [ { semana: 1, dia: 1, completo: true }, { semana: 1, dia: 2, completo: false } ]
+  };
+  const hace = d => new Date(Date.now() - d * 864e5).toISOString();
+  plan.diario = [ { fecha: hace(1), borg: 3, texto: 'Fui andando a la panadería sin parar.' }, { fecha: hace(2), borg: 4, texto: 'Mucha humedad, me costó subir a casa.' }, { fecha: hace(4), borg: 2, texto: '' } ];
+  return {
+    llamar(accion, d) {
+      return new Promise(res => setTimeout(() => {
+        if (accion === 'obtenerPlan') return res(JSON.parse(JSON.stringify(plan)));
+        if (accion === 'guardarSesion') { plan.sesiones.push({ semana: d.semana, dia: d.dia, completo: d.completo !== false && !d.bloqueado, bloqueado: !!d.bloqueado }); return res({ bloqueado: !!d.bloqueado }); }
+        if (accion === 'guardarDiario') { const hoy = new Date().toISOString().slice(0, 10); plan.diario = plan.diario.filter(e => String(e.fecha).slice(0, 10) !== hoy); plan.diario.push({ fecha: new Date().toISOString(), borg: d.borg, texto: d.texto }); return res({ ok: true }); }
+        if (accion === 'guardarSemana') { plan.valoraciones.push(d); return res({ ok: true }); }
+        res({ ok: true });
+      }, 350));
+    }
+  };
+})();
+
+/* ════════════════════════ ESCALAS ════════════════════════ */
+const BORG = [[0,'😀','Nada de ahogo','#cfe0c8'],[1,'🙂','Muy, muy leve','#d9e4c3'],[2,'🙂','Muy leve','#e4e7be'],[3,'😐','Moderado','#efe6b4'],
+  [4,'😐','Algo intenso','#f3dca6'],[5,'😟','Intenso','#f2cd98'],[6,'😟','Intenso +','#efbb8c'],[7,'😣','Muy intenso','#e9a684'],
+  [8,'😣','Muy intenso +','#e2917d'],[9,'😫','Casi máximo','#d87b74'],[10,'🥵','Máximo','#c9655f']];
+const MOTIVOS_SEMANA = ['Me resulta muy fácil','Me resulta muy difícil','Un ejercicio me molesta','Otro motivo'];
+const MOTIVOS_DIA = [['🕐','Lo haré en dos momentos'],['🫁','Tengo una crisis respiratoria'],['🤒','Me he sentido mal'],['⏰','No he tenido tiempo'],['🦵','Me dolía algo'],['💬','Otro motivo']];
+
+/* ════════════════════════ ESTADO ════════════════════════ */
+let P = null;                     // plan devuelto por el puente
+let S = { tab: 'rutina', semIdx: 0, dia: null, fase: 'antes', cat: 'Todo', fs: 1, ses: null, fbTmp: { c: null, motivo: null, txt: '' }, fbEdit: false, dTmp: { borg: null, txt: '' }, enviando: false };
+try { S.fs = JSON.parse(localStorage.getItem('magec-fs') || '1') || 1; } catch (e) {}
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hoyISO = () => new Date().toISOString().slice(0, 10);
+const fecha = (iso, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(iso).toLocaleDateString('es-ES', o);
+document.documentElement.style.setProperty('--fs', S.fs);
+
+const SEM = () => P.semanas[S.semIdx];
+const DIA = () => SEM().dias.find(d => d.dia === S.dia);
+const esActual = () => S.semIdx === P.semanas.length - 1;
+const sesionDe = (sem, dia) => (P.sesiones || []).filter(x => x.semana === sem && x.dia === dia).pop();
+const num = v => { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+
+/** Borrador de la sesión del día: valores antes/después y cada serie (repeticiones y kilos). */
+function nuevaSesion(cont) {
+  const d = DIA();
+  return {
+    cont: !!cont, antes: { fc: 80, fcOk: false }, despues: { fc: 90, fcOk: false }, intentos: 0, animo: null, nota: '', completo: true, motivoIncompleto: '',
+    fuerza: d.fuerza.map(e => ({ orden: e.orden, series: e.series.map(s => (cont && num(s.repes) > 0)
+      ? { serie: s.serie, hecha: true, previa: true, repes: num(s.repes), peso: num(s.peso) }
+      : { serie: s.serie, hecha: false, repes: parseInt(s.repesObjetivo) || 0, peso: num(s.peso) || ultimoPeso(e.nombre, s.serie) }) })),
+    cardio: d.cardio.map(k => (cont && num(k.distancia) > 0) ? { indice: k.indice, hecho: true, previa: true } : { indice: k.indice, hecho: false, metros: 0 })
+  };
+}
+/** Último peso registrado para ese ejercicio y serie en semanas anteriores (para precargar). */
+function ultimoPeso(nombre, serie) {
+  for (let i = S.semIdx - 1; i >= 0; i--) for (const d of P.semanas[i].dias) for (const e of d.fuerza)
+    if (e.nombre === nombre) { const s = e.series.find(x => x.serie === serie) || e.series[0]; if (s && num(s.peso)) return num(s.peso); }
+  return 0;
+}
+
+/* ════════════════════════ PIEZAS ════════════════════════ */
+const WA = '34642575059';
+const waURL = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
+function head(title, sub, back, paso) {
+  return `<header><div class="top"><span class="brand">MÉTODO MAGEC</span>
+  <span class="tbtns"><a class="afont wa" href="${waURL('Hola Fabio, soy ' + (P ? P.nombre : '') + '. ')}" target="_blank" rel="noopener">💬 WhatsApp</a>
+  <button class="afont" onclick="toggleFont()">${S.fs > 1 ? 'A − Letra' : 'A + Letra'}</button></span></div>
+  ${back ? `<button class="back" onclick="${back}">‹ Mi semana</button>` : ''}
+  <h1>${title}</h1><div class="sub">${sub}</div>
+  ${paso ? `<div class="progress">${[1,2,3,4].map(i => `<i class="${i <= paso ? 'on' : ''}"></i>`).join('')}</div>` : ''}</header>`;
+}
+function gridSat(o) {
+  const v = o.spo2, min = P.seguridad.SPO2_MIN; let h = '<div class="grid">';
+  for (let n = 99; n >= 86; n--) h += `<button class="${n < min ? 'low' : ''} ${v == n ? 'sel' : ''}" onclick="setSat(${n})">${n}</button>`;
+  h += `<button class="low ${v == 85 ? 'sel' : ''}" onclick="setSat(85)">≤85</button></div>`;
+  if (!v) return h + '<div class="satread empty">👆 Toca el número que marca tu pulsioxímetro</div>';
+  return h + `<div class="satread ${v < min ? 'low' : ''}">✓ Has marcado: ${v == 85 ? '85% o menos' : v + '%'}</div>`;
+}
+function borgUI(v, fn) {
+  let h = '<div class="borg">';
+  BORG.forEach(([n, f, l, c]) => h += `<button class="${v === n ? 'sel' : ''}" style="background:${c}" onclick="${fn}(${n})"><b>${n}</b><i>${f}</i></button>`);
+  h += '</div>';
+  if (v == null) return h + '<div class="borgread empty">👆 Toca el número que mejor describe tu ahogo</div>';
+  const [n, f, l, c] = BORG[v];
+  return h + `<div class="borgread" style="background:${c}"><span class="f">${f}</span>${n} · ${l}</div>`;
+}
+function fcUI(v, ok) {
+  return `<div class="stepper"><button class="s" onclick="fc(-10)">−10</button><button class="b" onclick="fc(-1)">−</button>
+  <div class="val">${v}<small>pulsaciones/min</small></div>
+  <button class="b" onclick="fc(1)">+</button><button class="s" onclick="fc(10)">+10</button></div>` +
+  (ok ? '<div class="satread">✓ Pulsaciones marcadas</div>'
+      : `<button class="btn line sm" style="margin-top:8px;width:100%" onclick="fcConfirma()">Mi pulsioxímetro marca justo ${v}</button>`);
+}
+function videoUI(id, titulo) {
+  return `<div class="video" onclick="verVideo('${id || ''}','${esc(titulo).replace(/'/g, '')}')"><div class="play"></div><div class="cap">▶ Ver cómo se hace</div></div>`;
+}
+/* Sin pulsioxímetro: solo se pide el ahogo (Borg) y Fabio recibe un aviso. */
+const medOk = f => (f.sinPulsi || (f.spo2 && f.fcOk)) && f.borg != null;
+const fuera = f => (!f.sinPulsi && f.spo2 < P.seguridad.SPO2_MIN) || f.borg > P.seguridad.BORG_MAX;
+function sinPulsi(on) { const f = fase(); f.sinPulsi = on; if (on) { f.spo2 = null; f.fcOk = false; } render(); top0(); }
+const pulsiUI = () => `<div class="card sinp" style="border-left:6px solid var(--gold)"><div class="q">📵 Hoy sin pulsioxímetro</div>
+  <p>No pasa nada. Marca abajo <b>cuánto ahogo sientes</b> y podrás seguir. Fabio recibirá un aviso para saber que hoy no has podido medirte.</p>
+  <button class="btn ghost" style="margin-top:10px" onclick="sinPulsi(false)">Sí tengo, quiero medirme</button></div>`;
+const pulsiBtn = f => f.sinPulsi ? '' : '<button class="nopulsi" onclick="sinPulsi(true)">📵 No tengo pulsioxímetro (o no funciona)</button>';
+const fase = () => S.ses[S.fase === 'antes' ? 'antes' : 'despues'];
+
+/* ════════════════════════ VISTAS ════════════════════════ */
+function vSemana() {
+  const sem = SEM(), act = esActual();
+  let h = head(`Hola, ${esc(P.nombre)}`, 'Toca el día que te toca hoy') + '<main>' + (act
+    ? `<div class="current"><b>Semana ${sem.semana}</b><span>Tu semana actual</span></div>`
+    : `<div class="oldbanner">Estás viendo la semana ${sem.semana} <button onclick="irSemana(${P.semanas.length - 1})">Ir a mi semana actual</button></div>`);
+  const msg = (P.mensajes || []).filter(m => m.autor === 'fisio').pop();
+  if (act && msg) h += `<div class="msgfisio"><b>💬 MENSAJE DE FABIO</b>${esc(msg.texto)}</div>`;
+  if (act) h += modo2Card();
+  sem.dias.forEach(d => {
+    const se = sesionDe(sem.semana, d.dia), nEj = d.fuerza.length + d.cardio.length;
+    const cls = se ? (se.completo ? 'done' : 'part') : '';
+    const txt = se ? (se.bloqueado ? 'Hoy no pudiste empezar' : se.completo ? '¡Hecho! Toca para ver tu resumen' : act ? 'Primera parte enviada · toca para continuar' : 'Enviado sin terminar') : `${tiposDia(d)} · ${nEj} ejercicio${nEj > 1 ? 's' : ''}`;
+    h += `<div class="day ${cls}" onclick="abreDia(${d.dia})"><div class="num">${se ? (se.completo ? '✓' : '!') : d.dia}</div>
+    <div class="t"><b>Día ${d.dia}</b><span>${txt}</span></div><div class="go">›</div></div>`;
+  });
+  if (act) h += '<button class="nopuedo" onclick="noPuedo()">🤒 Hoy no puedo entrenar</button>';
+  if (act) h += cardSemana();
+  if (act && !guiaOn()) h += '<button class="cg" style="display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;cursor:pointer" onclick="verGuia()">❓ Ver la guía paso a paso</button>';
+  const otras = P.semanas.map((_, i) => i).filter(i => i !== S.semIdx).reverse();
+  if (otras.length) {
+    h += `<h2>${act ? 'Semanas anteriores' : 'Otras semanas'}</h2><div class="weeks">`;
+    otras.forEach(i => { const s = P.semanas[i], hechos = s.dias.filter(d => sesionDe(s.semana, d.dia)).length;
+      h += `<button onclick="irSemana(${i})">Semana ${s.semana}${i === P.semanas.length - 1 ? ' · actual' : ''}<small>${hechos}/${s.dias.length} días ›</small></button>`; });
+    h += '</div>';
+  }
+  if (MODO === 'demo') h += '<div class="demo">🧪 Modo demostración con datos inventados. Con el enlace personal del paciente, la app lee y guarda en su documento de seguimiento.</div>';
+  return h + '</main>';
+}
+
+/** Valoración semanal: se puede enviar en cualquier momento, aunque falten días. */
+function cardSemana() {
+  const sem = SEM(), fb = (P.valoraciones || []).filter(v => v.semana === sem.semana).pop();
+  const faltan = sem.dias.filter(d => !sesionDe(sem.semana, d.dia)).length;
+  let h = '<h2 id="fbcard">¿Cómo va tu semana?</h2><div class="card">';
+  if (fb && !S.fbEdit) return h + `<div class="sentbox"><b>✓ Enviado a Fabio</b>${fb.decision === 'mantener' ? '👍 Quieres mantener tu semana igual' : '✏️ Te gustaría cambiar algo' + (fb.motivo ? ': ' + fb.motivo.toLowerCase() : '')}
+    ${fb.texto ? `<p>"${esc(fb.texto)}"</p>` : ''}</div><button class="btn ghost" style="margin-top:12px" onclick="editarFb()">Cambiar mi respuesta</button></div>`;
+  const t = S.fbTmp;
+  if (faltan) h += `<div class="hint" style="margin:0 0 12px">Te ${faltan === 1 ? 'queda 1 día' : 'quedan ' + faltan + ' días'} por hacer. Puedes enviarlo igualmente cuando quieras.</div>`;
+  h += `<div class="q">¿Qué quieres hacer con tu rutina la semana que viene?</div>
+  <div class="choice"><button class="${t.c === 'mantener' ? 'sel' : ''}" onclick="S.fbTmp.c='mantener';render()"><span>👍</span>Mantener mi semana igual</button>
+  <button class="${t.c === 'cambiar' ? 'sel' : ''}" onclick="S.fbTmp.c='cambiar';render()"><span>✏️</span>Me gustaría cambiar algo</button></div>`;
+  if (t.c === 'cambiar') h += `<div class="q" style="margin-top:16px">¿Qué te pasa?</div><div class="motivos">${MOTIVOS_SEMANA.map(m => `<button class="${t.motivo === m ? 'sel' : ''}" onclick="S.fbTmp.motivo='${m}';render()">${m}</button>`).join('')}</div>`;
+  if (t.c) h += `<div class="q" style="margin-top:16px">${t.c === 'mantener' ? '✍️ ¿Por qué quieres mantenerla?' : '✍️ Cuéntale a Fabio qué cambiarías y por qué'}</div>
+    <textarea oninput="S.fbTmp.txt=this.value" placeholder="${t.c === 'mantener' ? 'Por ejemplo: me siento a gusto y quiero hacerlos mejor antes de subir…' : 'Por ejemplo: el escalón me cansa mucho la rodilla…'}">${esc(t.txt)}</textarea>
+    <p class="hint">🎤 Toca el micrófono del teclado y habla, no hace falta escribir.</p>
+    <button class="btn gold" style="margin-top:14px" onclick="enviarFb()">Enviar a Fabio</button>`;
+  return h + '</div>';
+}
+
+/* ---------- Guía de primer acceso y mensaje de la segunda semana ---------- */
+const kG = c => 'magec-' + c + '-' + String(TOKEN).slice(-10);
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const modo2 = () => lsGet(kG('m2'));
+const practicaOn = () => !!S.guiaForz || (!(P.sesiones || []).length && lsGet(kG('guia')) !== 'off');
+const guiaOn = () => !!S.guiaForz || (!(P.sesiones || []).length && lsGet(kG('guia')) !== 'off') || (P.semanas.length === 2 && esActual() && modo2() === 'ayuda');
+function cierraGuia() { if (S.practica) { S.practica = false; S.dia = null; S.ses = null; S.recien = false; }
+  S.guiaForz = false; S.tourEjOk = true; lsSet(kG('guia'), 'off'); if (modo2() === 'ayuda') lsSet(kG('m2'), 'solo'); render(); }
+function verGuia() { S.guiaForz = true; S.tourEj = 0; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); }
+function setModo2(m) { lsSet(kG('m2'), m); S.modoMsg = m; render(); }
+function guiaIntro() {
+  return `<div class="guia"><b class="t">👋 PRIMERA VEZ · ASÍ FUNCIONA</b>
+  <p>No tienes que saber nada: la app te va diciendo qué hacer en cada momento.</p>
+  <ol><li><b>Toca el Día 1</b> de abajo.</li><li><b>Mídete</b> la saturación, las pulsaciones y el ahogo.</li><li><b>Haz tus ejercicios</b> y apunta cada serie.</li><li><b>Vuelve a medirte</b> y cuéntanos cómo te has sentido.</li></ol>
+  <p>Puedes hacer el día <b>en dos momentos</b> si te cansas. Lo hecho se guarda.</p>
+  <button class="cg" onclick="cierraGuia()">Ya lo entiendo, ocultar la guía</button></div>`;
+}
+function guiaDia() {
+  if (!guiaOn() && !(S.fase === 'fin' && (P.sesiones || []).length === 1 && lsGet(kG('guia')) !== 'off')) return '';
+  const T = {
+    antes: ['PASO 1 DE 4 · MIDE CÓMO ESTÁS', '<p>Siéntate y descansa unos minutos.</p><ol><li>Ponte el pulsioxímetro en el dedo y espera a que el número se quede quieto.</li><li>Toca ese número en <b>saturación</b>.</li><li>Toca tus <b>pulsaciones</b>.</li><li>Elige cuánto <b>ahogo</b> sientes (0 es nada, 10 es lo máximo).</li></ol><p>Cuando estén las tres, se activa <b>«Empezar ejercicios»</b>.</p>'],
+    ejercicios: ['PASO 2 DE 4 · HAZ TUS EJERCICIOS', '<ol><li>Pulsa ▶ para ver cómo se hace el ejercicio.</li><li>Haz la serie con calma, sin prisa.</li><li>Con <b>+</b> y <b>−</b> apunta las repeticiones y los kilos que has hecho.</li><li>Pulsa <b>✓</b> al terminar cada serie.</li></ol><p>Los ejercicios respiratorios van primero. Si te cansas, usa <b>«Lo haré en dos momentos»</b>: se guarda lo hecho y sigues después. Si te encuentras mal, para y pulsa <b>«No he podido terminar el día»</b>. Al acabar, pulsa <b>«He terminado»</b>.</p>'],
+    despues: ['PASO 3 DE 4 · VUELVE A MEDIRTE', '<p>Siéntate unos minutos y mide <b>lo mismo que al principio</b>: saturación, pulsaciones y ahogo. Así Fabio ve cómo has respondido al ejercicio.</p>'],
+    notas: ['PASO 4 DE 4 · CUÉNTANOS', '<p>Elige cómo te has sentido. Si quieres, escribe algo (es opcional). Después pulsa <b>«Enviar a Fabio»</b> y habrás terminado.</p>'],
+    fin: ['¡LO HAS CONSEGUIDO!', '<p>Así será cada día: medir, ejercicios, medir y contarnos. Cada vez te resultará más fácil.</p>']
+  }[S.fase];
+  if (!T) return '';
+  return `<div class="guia"><b class="t">🧭 ${T[0]}</b>${T[1]}<button class="cg" onclick="cierraGuia()">Ocultar la guía</button></div>`;
+}
+function modo2Card() {
+  if (!(P.semanas.length === 2 && esActual()) || modo2() || (P.sesiones || []).some(q => q.semana === SEM().semana)) return S.modoMsg === 'solo' ? '<div class="guia"><p>💪 Perfecto. Ya sabes hacerlo y lo haces bien: confía en ti.</p></div>' : '';
+  return `<div class="guia"><b class="t">🎉 TU SEGUNDA SEMANA</b><p>Ya sabes cómo funciona. ¿Cómo prefieres hacerla? <span style="font-weight:300">(Es opcional)</span></p>
+  <div class="opc"><button onclick="setModo2('solo')">💪 Yo solo, me siento seguro</button><button onclick="setModo2('ayuda')">🤝 Con ayuda: quiero ver la guía</button><button class="sec" onclick="setModo2('no')">Ahora no</button></div></div>`;
+}
+/* ---------- Guía con foco: oscurece todo menos lo que toca hacer ---------- */
+document.body.insertAdjacentHTML('beforeend', '<div id="tour"><div class="hole"></div><div class="bub"></div></div>');
+const tq = sel => document.querySelector(sel);
+const tCard = sel => { const e = tq(sel); return e && e.closest('.card'); };
+const finGuia = () => S.dia != null && S.fase === 'fin' && (!!S.practica || ((P.sesiones || []).length === 1 && lsGet(kG('guia')) !== 'off'));
+function tourPasos() {
+  if (S.tab !== 'rutina') return null;
+  if (S.dia == null) {
+    if (!esActual()) return null;
+    if (!lsGet(kG('hola'))) return { k: 'hola', els: [], tit: `¡Hola, ${esc(P.nombre)}! 👋`, txt: 'Primero haremos una <b>práctica</b> con tu rutina para que aprendas a usar la app. No se guarda nada. Solo tienes que hacer lo que se vaya iluminando.', btn: 'Empezar la práctica', act: "lsSet(kG('hola'),'1');tour()" };
+    const d = tq('.day:not(.done)'); if (!d) return null;
+    return practicaOn() ? { k: 'dia', els: [d], tit: 'Empieza la práctica aquí', txt: 'Toca tu día. Haremos un ensayo paso a paso: no se guardará nada.' } : { k: 'dia', els: [d], tit: 'Empieza por aquí', txt: 'Toca tu día para empezar el entrenamiento de hoy.' };
+  }
+  const x = S.ses;
+  if (S.fase === 'antes' || S.fase === 'despues') {
+    const f = fase(), pre = S.fase === 'despues', k = S.fase;
+    if (!f.sinPulsi && !f.spo2) return { k: k + 'sat', n: 1, tot: 3, els: [tCard('.grid')], tit: pre ? 'Vuelve a medirte: tu saturación' : 'Primero, marca tu saturación', txt: 'Ponte el pulsioxímetro en el dedo, espera a que el número se quede quieto y tócalo aquí. Si no tienes, abajo del todo hay un botón.' };
+    if (!f.sinPulsi && !f.fcOk) return { k: k + 'fc', n: 2, tot: 3, els: [tCard('.stepper')], tit: 'Ahora, tus pulsaciones', txt: `Ajusta con <b>+</b> y <b>−</b> hasta el número que marca tu pulsioxímetro. Si es <b>${f.fc}</b>, pulsa «Mi pulsioxímetro marca justo ${f.fc}».` };
+    if (f.borg == null) return { k: k + 'borg', n: 3, tot: 3, els: [tCard('.borg')], tit: 'Por último, ¿cuánto ahogo sientes?', txt: 'Toca en esta escala del <b>0</b> (nada) al <b>10</b> (lo máximo) el número que mejor te describe ahora.' };
+    return { k: k + 'ok', els: [tq('#actions .next')], fixed: true, tit: pre ? '¡Muy bien!' : '¡Listo, ya puedes empezar!', txt: pre ? 'Pulsa aquí para el último paso.' : 'Pulsa aquí para ir a tus ejercicios.' };
+  }
+  if (S.fase === 'ejercicios') {
+    if (S.tourEjOk) return null;
+    const d = DIA(), bqs = bloquesDe(d), cards = [...document.querySelectorAll('#app .card.ex')], pasos = [];
+    const bq = tq('.bloque');
+    if (bq) pasos.push({ k: 'bq', els: [bq], tit: 'Tu rutina va por bloques', txt: `Hazlos en orden, de arriba abajo. Empieza siempre por el <b>bloque 1: ${esc(bq.querySelector('b').innerText.toLowerCase())}</b>.` });
+    // Primer ejercicio de fuerza o respiratorio, en el orden en que aparece en pantalla
+    const orden = bqs.flatMap(b => b.i.map(i => ({ k: b.k, i })));
+    const pf = orden.findIndex(o => o.k !== 'cardio'), pc = orden.findIndex(o => o.k === 'cardio');
+    if (pf >= 0 && cards[pf]) {
+      const ex = cards[pf], fi = orden[pf].i, e = d.fuerza[fi], s1 = e.series[0] || {}, xs = x.fuerza[fi].series;
+      const j = Math.max(0, xs.findIndex(q => !q.previa)), fila = ex.querySelectorAll('.serie')[j], minis = fila ? fila.querySelectorAll('.mini') : [];
+      const dosis = [`<b>${e.series.length} series</b>`, s1.repesObjetivo ? `de <b>${esc(s1.repesObjetivo)} repeticiones</b>` : '', s1.esfuerzo ? `con un esfuerzo de <b>${esc(s1.esfuerzo)}/10</b>` : '', s1.pausa ? `y <b>${esc(s1.pausa)}</b> de descanso entre series` : ''].filter(Boolean).join(' ');
+      pasos.push({ k: 'exdosis', els: [...ex.querySelectorAll('h3,.dose,p.hint')], tit: 'Esto es lo que tienes que hacer', txt: `${esc(e.nombre)}: ${dosis}.${e.especificaciones ? ' Fíjate también en la nota 📌.' : ''}` });
+      if (ex.querySelector('.video')) pasos.push({ k: 'exvideo', els: [ex.querySelector('.video')], tit: 'Aquí tienes el vídeo', txt: 'Tócalo para ver cómo se hace el ejercicio antes de empezar.', hecho: () => S.vioVideo, btn: 'Ya lo he visto ›' });
+      if (minis[0]) pasos.push({ k: 'exrep', els: [minis[0]], tit: 'Apunta tus repeticiones', txt: `Haz la serie ${xs[j].serie}. Ya viene puesto el objetivo${s1.repesObjetivo ? ` (${esc(s1.repesObjetivo)})` : ''}: si haces más o menos, ajústalo con <b>+</b> y <b>−</b>.` });
+      if (minis[1]) pasos.push({ k: 'expeso', els: [minis[1]], tit: 'Apunta el peso', txt: 'Aquí van los <b>kilos</b> que has usado. Si lo haces sin peso, déjalo en 0.' });
+      if (fila) pasos.push({ k: 'extick', els: [fila.querySelector('.tick')], tit: 'Marca la serie como hecha', txt: 'Cuando termines la serie, pulsa <b>✓</b>. Se pondrá en verde.', hecho: () => !!xs[j].hecha, auto: true });
+      if (ex.querySelector('.cronobtn')) pasos.push({ k: 'excrono', els: [ex.querySelector('.cronobtn')], tit: 'Cronometra tu descanso', txt: 'Entre serie y serie, pulsa aquí: la app cuenta el descanso por ti y te avisa con un pitido y una vibración al terminar.' });
+      pasos.push({ k: 'exresto', els: [ex.querySelector('.seriesbox')], tit: '¡Así de fácil! 👏', txt: `Descansa lo indicado y haz igual el resto de series: apunta y pulsa ✓. Después baja al siguiente ejercicio y repite.` });
+    }
+    if (pc >= 0 && cards[pc]) {
+      const cx = cards[pc], k = d.cardio[orden[pc].i];
+      pasos.push({ k: 'cxdosis', els: [...cx.querySelectorAll('h3,.dose,p.hint')], tit: 'Tu ejercicio de cardio', txt: `${esc(k.protocolo)}: ${[k.series ? `<b>${esc(k.series)} series</b>` : '', k.tiempo ? `<b>${esc(k.tiempo)}</b>` : '', k.pausa ? `con <b>${esc(k.pausa)}</b> de descanso` : ''].filter(Boolean).join(', ') || 'sigue lo que pone'}.` });
+      if (cx.querySelector('.stepper')) pasos.push({ k: 'cxmetros', els: [cx.querySelector('.stepper')], tit: 'Apunta los metros', txt: 'Al acabar, anota los <b>metros</b> que has recorrido: <b>±10</b> para ajustar fino y <b>±100</b> para ir más rápido.' });
+      if (cx.querySelector('.check')) pasos.push({ k: 'cxcheck', els: [cx.querySelector('.check')], tit: 'Y márcalo como hecho', txt: 'Cuando lo termines, pulsa aquí y se pondrá en verde.' });
+    }
+    const bt = [tq('.dosmom'), tq('.incompleto')].filter(Boolean);
+    if (bt.length) pasos.push({ k: 'bt', els: [], chip: '⚠️ Solo si hace falta', tit: 'Para casos excepcionales', txt: 'Al final de la página hay dos botones que <b>normalmente no tendrás que usar</b>: uno por si te cansas y prefieres terminar el día más tarde, y otro para avisar a Fabio si te encuentras mal y tienes que parar.' });
+    pasos.push({ k: 'fine', els: [tq('#actions .next')], fixed: true, tit: 'Cuando lo acabes todo', txt: 'Pulsa «He terminado» para ir al último paso.', ult: true });
+    let i = S.tourEj || 0;
+    while (pasos[i] && pasos[i].hecho && pasos[i].hecho()) i++;
+    S.tourEj = i;
+    const st = pasos[i]; if (!st) { S.tourEjOk = true; return null; }
+    const sig = st.ult ? 'S.tourEjOk=true;tour()' : 'S.tourEj=(S.tourEj||0)+1;tour()';
+    return Object.assign(st, { n: i + 1, tot: pasos.length, btn: st.auto ? '' : (st.btn || (st.ult ? '¡A entrenar! 💪' : 'Siguiente ›')), act: sig });
+  }
+  if (S.fase === 'notas') {
+    const b = tq('button[onclick*="S.ses.animo"]');
+    const ta = tq('#app textarea');
+    if (!x.animo) return { k: 'animo', n: 1, tot: 3, els: [b && b.closest('.card')], tit: '¿Cómo te has sentido hoy?', txt: 'Toca la cara que mejor te describa.' };
+    if (!S.tourNota && ta) return { k: 'nota', n: 2, tot: 3, els: [ta.closest('.card')], tit: 'Cuéntale a Fabio cómo te has sentido', txt: 'Esta nota es muy valiosa para Fabio: escribe cómo te has notado, si algo te ha costado o te ha molestado. Si no te apetece escribir, toca el 🎤 del teclado y habla.', btn: 'Siguiente ›', act: 'S.tourNota=true;tour()' };
+    return { k: 'envia', n: 3, tot: 3, els: [tq('#actions .next')], fixed: true, tit: 'Ya casi está', txt: 'Pulsa aquí para enviárselo a Fabio.' };
+  }
+  if (S.fase === 'fin' && !S.recien) return null;
+  if (S.fase === 'fin') return { k: 'fin', els: [tq('#app main .card')], tit: '¡Lo has conseguido! 🎉', txt: S.practica ? 'Así será cada día: medirte, hacer tus ejercicios, volver a medirte y contárselo a Fabio. Esta vez era una práctica y no se ha guardado nada.' : 'Así será cada día: medirte, hacer tus ejercicios, volver a medirte y contarlo. Cada vez te resultará más fácil.', btn: S.practica ? 'Terminar la práctica' : 'Terminar la guía', act: 'cierraGuia()' };
+  return null;
+}
+function tour() {
+  const T = $('#tour');
+  const st = P && (guiaOn() || finGuia()) && !$('#ov').classList.contains('show') ? tourPasos() : null;
+  document.body.classList.toggle('tourfoco', !!st && !st.fixed);
+  if (!st) { T.classList.remove('on'); S.tourSt = null; S.tourK = null; return; }
+  const nuevo = st.k !== S.tourK; S.tourK = st.k; S.tourSt = st;
+  const B = T.querySelector('.bub');
+  B.className = 'bub' + (nuevo ? ' anim' : '');
+  B.innerHTML = `<div class="bt"><span class="chip">${st.chip || (st.n ? `Paso ${st.n} de ${st.tot}` : 'Guía')}</span><button class="sk" onclick="cierraGuia()">Saltar guía ✕</button></div>
+    <h4>${st.tit}</h4><p>${st.txt}</p>${st.btn ? `<button class="go" onclick="${st.act}">${st.btn}</button>` : '<div class="mira">✨ Toca en la zona iluminada</div>'}`;
+  if (nuevo) { void B.offsetWidth; }
+  T.classList.add('on');
+  colocaTour(false);
+  if (nuevo) setTimeout(() => colocaTour(true), 80);
+}
+function colocaTour(desplaza) {
+  const st = S.tourSt; if (!st) return;
+  const T = $('#tour'), H = T.querySelector('.hole'), B = T.querySelector('.bub');
+  const vh = innerHeight, nav = tq('nav.tabs'), top = (nav ? nav.getBoundingClientRect().bottom : 0) + 8, bh = B.offsetHeight;
+  const els = (st.els || []).filter(e => e && e.isConnected);
+  if (!els.length) { H.classList.add('nada'); Object.assign(H.style, { top: vh / 2 + 'px', left: '50%', width: '0px', height: '0px' }); B.style.top = Math.max(top, (vh - bh) / 2) + 'px'; return; }
+  H.classList.remove('nada');
+  const caja = () => els.map(e => e.getBoundingClientRect()).reduce((a, r) => ({ t: Math.min(a.t, r.top), l: Math.min(a.l, r.left), b: Math.max(a.b, r.bottom), r: Math.max(a.r, r.right) }), { t: 1e9, l: 1e9, b: -1e9, r: -1e9 });
+  let c = caja();
+  if (desplaza && !st.fixed) { const dy = c.t - (top + bh + 22); if (Math.abs(dy) > 6) { scrollBy({ top: dy, behavior: 'smooth' }); return; } }
+  const pad = 6;
+  Object.assign(H.style, { top: (c.t - pad) + 'px', left: (c.l - pad) + 'px', width: (c.r - c.l + pad * 2) + 'px', height: (c.b - c.t + pad * 2) + 'px' });
+  let y = c.t - bh - 18;
+  if (y < top) { const abajo = c.b + 18; y = abajo + bh < vh - 8 ? abajo : top; }
+  B.style.top = y + 'px';
+}
+addEventListener('scroll', () => colocaTour(false), { passive: true });
+addEventListener('resize', () => colocaTour(false));
+function vDia() {
+  const h = vDia0();
+  if (!S.practica) return h;
+  return h.replace('<main>', `<main><div class="practica">🎓 PRÁCTICA CON TU DÍA ${S.dia}<small>Es un ensayo para aprender: no se guarda nada ni le llega nada a Fabio.</small></div>`);
+}
+function vDia0() {
+  const d = DIA(), x = S.ses, back = 'volver()', T = `Día ${d.dia}`;
+  if (S.fase === 'antes') return head(T, x.cont ? 'Segunda parte · Antes de empezar' : 'Paso 1 · Antes de empezar', back, 1) + `<main>
+    ${x.cont ? '<div class="hint" style="margin:0 0 12px">🕐 Continúas tu día. Lo que ya enviaste queda guardado: solo te pedimos lo que falta. Vuelve a medirte antes de empezar.</div>' : ''}
+    ${x.antes.sinPulsi ? pulsiUI() : `<div class="card"><div class="q">🩸 ¿Cuánta saturación tienes?</div>${gridSat(x.antes)}
+    <p class="hint">Ponte el pulsioxímetro, espera unos segundos sentado y toca el número.</p></div>
+    <div class="card"><div class="q">❤️ ¿Cuántas pulsaciones marca en reposo?</div>${fcUI(x.antes.fc, x.antes.fcOk)}</div>`}
+    <div class="card"><div class="q">🌬️ ¿Cuánto ahogo sientes ahora?</div>${borgUI(x.antes.borg, 'setBorg')}</div>${pulsiBtn(x.antes)}</main>`;
+
+  if (S.fase === 'ejercicios') {
+    const tot = x.fuerza.reduce((t, e) => t + e.series.length, 0) + x.cardio.length;
+    const hechas = x.fuerza.reduce((t, e) => t + e.series.filter(s => s.hecha).length, 0) + x.cardio.filter(k => k.hecho).length;
+    let h = head(T, `Paso 2 · ${hechas} de ${tot} hechos`, back, 2) + '<main>';
+    const bq = bloquesDe(d); let nEjer = 0;
+    const exFuerza = i => {
+      const e = d.fuerza[i], s1 = e.series[0] || {}, xe = x.fuerza[i]; nEjer++;
+      h += `<div class="card ex"><span class="step">EJERCICIO ${nEjer}</span><h3>${esc(e.nombre)}</h3>
+      <div class="dose"><span>${e.series.length} series</span>${s1.repesObjetivo ? `<span>${esc(s1.repesObjetivo)} repeticiones</span>` : ''}${s1.esfuerzo ? `<span>Esfuerzo ${esc(s1.esfuerzo)}/10</span>` : ''}${s1.pausa ? `<span>Descanso ${esc(s1.pausa)}</span>` : ''}</div>
+      ${e.especificaciones ? `<p class="hint" style="margin:-4px 0 10px">📌 ${esc(e.especificaciones)}</p>` : ''}
+      ${videoUI(e.video, e.nombre)}
+      <div class="seriestit"><span>Apunta lo que has hecho</span><span>reps · kg</span></div><div class="seriesbox">
+      ${xe.series.map((s, j) => s.previa ? `<div class="serie done"><div class="n">Serie ${s.serie}<small>hecha antes</small></div>
+        <div class="mini"><span>${s.repes}<small>reps</small></span></div><div class="mini"><span>${String(s.peso).replace('.', ',')}<small>kg</small></span></div><button class="tick on" disabled>✓</button></div>`
+        : `<div class="serie ${s.hecha ? 'done' : ''}"><div class="n">Serie ${s.serie}<small>obj. ${esc(e.series[j].repesObjetivo || '—')}</small></div>
+        <div class="mini"><button onclick="ajSerie(${i},${j},'repes',-1)">−</button><span>${s.repes}<small>reps</small></span><button onclick="ajSerie(${i},${j},'repes',1)">+</button></div>
+        <div class="mini"><button onclick="ajSerie(${i},${j},'peso',-0.5)">−</button><span>${String(s.peso).replace('.', ',')}<small>kg</small></span><button onclick="ajSerie(${i},${j},'peso',0.5)">+</button></div>
+        <button class="tick ${s.hecha ? 'on' : ''}" onclick="hecha(${i},${j})">✓</button></div>`).join('')}</div>${cronoBtn(s1.pausa)}</div>`;
+    };
+    const exCardio = i => {
+      const k = d.cardio[i], on = x.cardio[i].hecho;
+      h += `<div class="card ex" style="border-left-color:var(--sage)"><span class="step">CAMINAR / CARDIO</span><h3>${esc(k.protocolo)}</h3>
+      <div class="dose">${k.series ? `<span>${esc(k.series)} series</span>` : ''}${k.tiempo ? `<span>${esc(k.tiempo)}</span>` : ''}${k.pausa ? `<span>Descanso ${esc(k.pausa)}</span>` : ''}</div>
+      ${k.especificaciones ? `<p class="hint" style="margin:-4px 0 10px">📌 ${esc(k.especificaciones)}</p>` : ''}
+      ${k.video ? videoUI(k.video, k.protocolo) : ''}
+      ${x.cardio[i].previa ? '' : `<div class="seriestit"><span>Metros que has recorrido</span><span>m</span></div>
+      <div class="stepper"><button class="s" onclick="ajMetros(${i},-100)">−100</button><button class="s" onclick="ajMetros(${i},-10)">−10</button>
+      <div class="val">${x.cardio[i].metros || 0}<small>metros</small></div><button class="s" onclick="ajMetros(${i},10)">+10</button><button class="s" onclick="ajMetros(${i},100)">+100</button></div><div style="height:10px"></div>`}
+      ${x.cardio[i].previa ? '<div class="hint" style="text-align:center">✓ Hecho antes</div>' : `<button class="check ${on ? 'on' : ''}" onclick="S.ses.cardio[${i}].hecho=!S.ses.cardio[${i}].hecho;render()">${on ? '✓ ¡Hecho!' : '☐ Marcar como hecho'}</button>`}${x.cardio[i].previa ? '' : cronoBtn(k.pausa)}</div>`;
+    };
+    bq.forEach((b, bi) => { h += `<div class="bloque"><span>BLOQUE ${bi + 1}</span><b>${b.t}</b></div>`; b.i.forEach(i => b.k === 'cardio' ? exCardio(i) : exFuerza(i)); });
+    return h + `<button class="dosmom" onclick="paraDia('Lo haré en dos momentos')">🕐 Lo haré en dos momentos: guardar esta parte</button>
+      <button class="incompleto" onclick="noTermine()">No he podido terminar el día</button>
+      <p class="hint" style="text-align:center">Si te encuentras mal, para. Puedes enviar lo que hayas hecho.</p></main>`;
+  }
+
+  if (S.fase === 'despues') return head(T, 'Paso 3 · Al terminar', back, 3) + `<main>
+    ${!x.completo ? (x.motivoIncompleto === 'Lo haré en dos momentos' ? '<div class="aviso" style="background:var(--card);color:var(--dark)">Guardamos esta parte. Luego podrás continuar el día desde la lista.</div>' : `<div class="aviso">Has parado antes de terminar: ${esc(x.motivoIncompleto.toLowerCase())}. No pasa nada, Fabio lo verá.</div>`) : ''}
+    ${x.despues.sinPulsi ? pulsiUI() : `<div class="card"><div class="q">🩸 ¿Cuánta saturación tienes ahora?</div>${gridSat(x.despues)}</div>
+    <div class="card"><div class="q">❤️ ¿Cuántas pulsaciones marca?</div>${fcUI(x.despues.fc, x.despues.fcOk)}</div>`}
+    <div class="card"><div class="q">🌬️ ¿Cuánto ahogo sientes ahora?</div>${borgUI(x.despues.borg, 'setBorg')}</div>${pulsiBtn(x.despues)}</main>`;
+
+  if (S.fase === 'notas') {
+    const m = [['😄','Muy bien'],['🙂','Bien'],['😐','Regular'],['😞','Mal']];
+    return head(T, 'Paso 4 · ¿Cómo te has sentido?', back, 4) + `<main>
+    <div class="card"><div class="q">¿Qué tal ha ido hoy?</div><div class="mood">
+    ${m.map(([e, l]) => `<button class="${x.animo === l ? 'sel' : ''}" onclick="S.ses.animo='${l}';render()"><span>${e}</span>${l}</button>`).join('')}</div></div>
+    <div class="card"><div class="q">✍️ ¿Algo que quieras contarle a Fabio?</div>
+    <textarea placeholder="Por ejemplo: hoy me costó más el último ejercicio…" oninput="S.ses.nota=this.value">${esc(x.nota)}</textarea>
+    <p class="hint">🎤 Toca el micrófono del teclado y habla, no hace falta escribir.</p></div></main>`;
+  }
+
+  // fin
+  if (S.practica) return head(T, 'Práctica terminada', back, 4) + `<main><div class="card" style="text-align:center;padding:28px 16px">
+    <div style="font-size:3.4em">🎓</div><h2 style="margin:6px 0">¡Práctica terminada!</h2>
+    <p style="font-weight:300">Ya sabes cómo funciona. No se ha guardado nada: cuando vayas a entrenar de verdad, toca tu día en <b>Mi semana</b> y empieza.</p>
+    <button class="btn gold" style="margin-top:10px" onclick="cierraGuia()">Ya sé hacerlo, volver a mi semana</button></div></main>`;
+  const se = sesionDe(SEM().semana, d.dia) || {};
+  return head(T, se.bloqueado ? 'Hoy toca descansar' : '¡Enviado!', back, 4) + `<main><div class="card" style="text-align:center;padding:28px 16px">
+    <div style="font-size:3.4em">${se.bloqueado ? '🧘' : se.completo ? '🎉' : '💪'}</div>
+    <h2 style="margin:6px 0">${se.bloqueado ? 'Descansa y cuídate' : se.completo ? `¡Muy bien, ${esc(P.nombre)}!` : se.motivo === 'Lo haré en dos momentos' ? 'Primera parte guardada' : 'Gracias por enviarlo'}</h2>
+    <p style="font-weight:300">${se.bloqueado ? 'Fabio sabrá que hoy no pudiste empezar.' : se.completo ? 'Fabio ha recibido tu registro de hoy.' : se.motivo === 'Lo haré en dos momentos' ? 'Fabio ya ve lo que has hecho. Cuando quieras seguir, continúa el día: te pediremos medirte de nuevo.' : 'Fabio verá lo que pudiste hacer y por qué paraste.'}</p>
+    ${parcial(se) && esActual() ? '<button class="btn gold" style="margin-top:10px" onclick="continuarDia()">Continuar el día</button>' : ''}</div></main>`;
+}
+
+function vDiario() {
+  const hoy = hoyISO(), eHoy = (P.diario || []).filter(e => String(e.fecha).slice(0, 10) === hoy).pop();
+  let h = head('Mi diario', 'Cómo me encuentro cada día') + `<main><h2>Hoy, ${fecha(new Date().toISOString(), { day: 'numeric', month: 'long' })}</h2>`;
+  if (eHoy && !S.dEdit) {
+    const [n, f, l, c] = BORG[eHoy.borg];
+    h += `<div class="card"><div class="saved">✓ Ya has escrito en tu diario hoy</div>
+    <div class="entry" style="margin-top:12px"><div class="dot" style="background:${c}">${n}</div><div><div class="l">${f} ${l}</div>${eHoy.texto ? `<p>${esc(eHoy.texto)}</p>` : ''}</div></div>
+    <button class="btn ghost" style="margin-top:14px" onclick="S.dTmp={borg:${eHoy.borg},txt:P.diario.filter(e=>String(e.fecha).slice(0,10)===hoyISO()).pop().texto||''};S.dEdit=true;render()">Cambiar o añadir algo</button></div>`;
+  } else {
+    h += `<div class="card"><div class="q">🌬️ ¿Cuánto ahogo has tenido hoy?</div>${borgUI(S.dTmp.borg, 'borgDiario')}</div>
+    <div class="card"><div class="q">💬 ¿Quieres contar algo de tu día?</div>
+    <textarea placeholder="Lo que hiciste, cómo te sentiste, algo que te costó o que te salió bien…" oninput="S.dTmp.txt=this.value">${esc(S.dTmp.txt)}</textarea>
+    <p class="hint">Opcional. Toca el micrófono del teclado para hablar en vez de escribir.</p>
+    <button class="btn gold" style="margin-top:14px" ${S.guardando ? 'disabled' : ''} onclick="guardaDiario()">${S.guardando ? 'Guardando…' : 'Guardar en mi diario'}</button></div>`;
+  }
+  h += '<h2>Mis últimos 7 días</h2><div class="card"><div class="strip">';
+  for (let i = 6; i >= 0; i--) {
+    const f = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), e = (P.diario || []).filter(x => String(x.fecha).slice(0, 10) === f).pop();
+    h += `<div><i style="${e ? `background:${BORG[e.borg][3]}` : 'background:none;border:2px dashed var(--line)'}">${e ? e.borg : ''}</i>${i === 0 ? 'Hoy' : fecha(f + 'T12:00', { weekday: 'short' })}</div>`;
+  }
+  h += '</div><p class="hint">El número es tu nivel de ahogo de ese día.</p></div><h2>Mi historia</h2>';
+  [...(P.diario || [])].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).forEach(e => {
+    const [n, f, l, c] = BORG[e.borg];
+    h += `<div class="card entry"><div class="dot" style="background:${c}">${n}</div><div style="flex:1"><div class="d">${fecha(e.fecha)}</div><div class="l">${f} ${l}</div>${e.texto ? `<p>${esc(e.texto)}</p>` : ''}</div></div>`;
+  });
+  return h + '</main>';
+}
+
+function vBiblio() {
+  const lib = P.biblioteca || [], cats = ['Todo', ...new Set(lib.map(b => b.categoria))];
+  const IC = { 'Vídeo': '▶️', 'PDF': '📄', 'Enlace': '🔗' };
+  let h = head('Biblioteca', 'Vídeos y guías para tu día a día') + `<main><div class="cats">
+  ${cats.map(c => `<button class="${S.cat === c ? 'on' : ''}" onclick="S.cat='${esc(c)}';render()">${esc(c)}</button>`).join('')}</div>`;
+  lib.filter(b => S.cat === 'Todo' || b.categoria === S.cat).forEach((b, i) => {
+    h += `<div class="card"><div class="res" onclick="abrirRecurso(${lib.indexOf(b)})"><div class="ic">${IC[b.tipo] || '📄'}</div>
+    <div><b>${esc(b.titulo)}</b><span>${esc(b.categoria)} · ${esc(b.tipo)}</span></div></div></div>`;
+  });
+  if (!lib.length) h += '<p class="hint">Pronto encontrarás aquí vídeos y guías.</p>';
+  return h + '</main>';
+}
+
+/* ════════════════════════ BARRA DE ACCIÓN ════════════════════════ */
+function barra() {
+  const a = $('#actions');
+  if (!P || S.tab !== 'rutina' || S.dia == null) { a.style.display = 'none'; $('#app').classList.remove('withbar'); return; }
+  a.style.display = 'flex'; $('#app').classList.add('withbar');
+  const x = S.ses; let prev = '‹ Atrás', next = 'Siguiente ›', ok = true;
+  if (S.fase === 'antes') { prev = '‹ Mi semana'; next = 'Empezar ejercicios ›'; ok = (x.antes.sinPulsi || x.antes.spo2) && x.antes.borg != null; }
+  if (S.fase === 'ejercicios') next = 'He terminado ›';
+  if (S.fase === 'despues') ok = (x.despues.sinPulsi || x.despues.spo2) && x.despues.borg != null;
+  if (S.fase === 'notas') next = S.enviando ? 'Enviando…' : 'Enviar a Fabio ✓';
+  if (S.fase === 'fin') { prev = '‹ Mi semana'; next = 'Volver a mi semana'; }
+  a.innerHTML = `<button class="prev" onclick="atras()">${prev}</button><button class="next ${ok && !S.enviando ? '' : 'off'}" onclick="adelante()">${next}</button>`;
+}
+
+/* ════════════════════════ ACCIONES ════════════════════════ */
+function render() {
+  if (!P) { $('#app').innerHTML = '<div class="loading"><div><div class="spin"></div>Cargando tu rutina…</div></div>'; barra(); return; }
+  $('#app').innerHTML = S.tab === 'biblioteca' ? vBiblio() : S.tab === 'diario' ? vDiario() : (S.dia == null ? vSemana() : vDia());
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  barra(); guardaBorrador(); tour();
+}
+// Los ejercicios respiratorios se prescriben dentro de "fuerza"; se reconocen por el nombre y se muestran siempre primero.
+const RESP_RE = /respiraci|ventilaci|t[óo]rax/i;
+const esResp = e => RESP_RE.test(e.nombre || '');
+function bloquesDe(d) {
+  const idx = d.fuerza.map((_, i) => i), resp = idx.filter(i => esResp(d.fuerza[i])), fz = idx.filter(i => !esResp(d.fuerza[i])), out = [];
+  if (resp.length) out.push({ k: 'resp', corto: 'Respiratorio', t: 'Ejercicios respiratorios', i: resp });
+  if (fz.length) out.push({ k: 'fuerza', corto: 'Fuerza', t: 'Ejercicios de fuerza', i: fz });
+  if (d.cardio.length) out.push({ k: 'cardio', corto: 'Cardio', t: 'Caminar / cardio', i: d.cardio.map((_, i) => i) });
+  return out;
+}
+const tiposDia = d => bloquesDe(d).map(b => b.corto).join(' + ');
+const top0 = () => scrollTo(0, 0);
+function irSemana(i) { S.semIdx = i; S.fbEdit = false; render(); top0(); }
+const parcial = se => !!se && !se.completo && !se.bloqueado;
+const kBorr = n => 'magec-b-' + String(TOKEN).slice(-10) + '-' + SEM().semana + '-' + n;
+/** El borrador del día se guarda en el móvil: si cierra la app a medias, no pierde lo hecho. */
+function guardaBorrador() {
+  try {
+    if (!P || !S.ses || S.dia == null || S.practica || S.fase === 'fin' || S.tab === 'biblioteca' || S.tab === 'diario' || S.enviando) return;
+    const x = S.ses; if (S.fase === 'antes' && !x.antes.spo2) return;
+    localStorage.setItem(kBorr(S.dia), JSON.stringify({ f: hoyISO(), fase: S.fase, ses: x }));
+  } catch (e) {}
+}
+function leeBorrador(n) {
+  try {
+    const b = JSON.parse(localStorage.getItem(kBorr(n)) || 'null'), d = SEM().dias.find(q => q.dia === n);
+    if (!b || b.f !== hoyISO() || !b.ses || b.ses.fuerza.length !== d.fuerza.length || b.ses.cardio.length !== d.cardio.length) return null;
+    return b;
+  } catch (e) { return null; }
+}
+function borraBorrador(n) { try { localStorage.removeItem(kBorr(n)); } catch (e) {} }
+function abreDia(n) {
+  S.dia = n;
+  S.practica = esActual() && practicaOn();
+  if (S.practica) { S.ses = nuevaSesion(); S.fase = 'antes'; S.tourEj = 0; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); return; }
+  const se = sesionDe(SEM().semana, n), b = esActual() && (!se || parcial(se)) ? leeBorrador(n) : null;
+  if (b) {
+    S.ses = b.ses; S.fase = b.fase; render(); top0();
+    return sheet('<div class="big">💾</div><h3>Hemos recuperado lo que llevabas</h3><p style="text-align:center">Puedes seguir justo donde lo dejaste.</p><button class="btn gold" onclick="cierra()">Vale</button>');
+  }
+  S.fase = se ? 'fin' : 'antes';
+  if (!se) S.ses = nuevaSesion();
+  render(); top0();
+}
+/** Segunda parte del día: vuelve a medir y solo pide lo que falta; lo ya enviado queda marcado y no se reenvía. */
+function continuarDia() { S.ses = nuevaSesion(true); S.fase = 'antes'; render(); top0(); }
+function volver() { S.recien = false; S.practica = false;
+  return volver0(); }
+function volver0() { S.dia = null; render(); top0(); }
+function ir(f) { S.fase = f; render(); top0(); }
+function atras() {
+  if (S.fase === 'antes' || S.fase === 'fin') return volver();
+  ir({ ejercicios: 'antes', despues: 'ejercicios', notas: 'despues' }[S.fase]);
+}
+function adelante() {
+  const x = S.ses, seg = P.seguridad;
+  if (S.fase === 'antes') {
+    if (!medOk(x.antes)) return falta();
+    if (fuera(x.antes)) return alertaInicio();
+    return ir('ejercicios');
+  }
+  if (S.fase === 'ejercicios') {
+    const pend = x.fuerza.reduce((t, e) => t + e.series.filter(s => !s.hecha).length, 0) + x.cardio.filter(k => !k.hecho).length;
+    if (pend && x.completo) return sheet(`<div class="big">📝</div><h3>Te ${pend === 1 ? 'queda 1 serie' : 'quedan ' + pend + ' series'} sin marcar</h3>
+      <button class="btn gold" onclick="marcarTodo();cierra();ir('despues')">Lo he hecho todo, marcarlo</button>
+      <button class="dosmom" onclick="cierra();paraDia('Lo haré en dos momentos')">🕐 Lo haré en dos momentos</button>
+      <button class="incompleto" onclick="cierra();noTermine()">No he podido terminar</button>
+      <button class="btn ghost" onclick="cierra()">Volver a los ejercicios</button>`);
+    return ir('despues');
+  }
+  if (S.fase === 'despues') {
+    if (!medOk(x.despues)) return falta();
+    if (fuera(x.despues)) return avisoFinal();
+    return ir('notas');
+  }
+  if (S.fase === 'notas') return enviarSesion(false);
+  if (S.fase === 'fin') return volver();
+}
+function setSat(n) { fase().spo2 = n; render(); }
+function setBorg(n) { fase().borg = n; render(); }
+function fc(d) { const o = fase(); o.fc = Math.max(40, Math.min(180, o.fc + d)); o.fcOk = true; render(); }
+function fcConfirma() { fase().fcOk = true; render(); }
+function ajSerie(i, j, campo, d) { const s = S.ses.fuerza[i].series[j]; if (s.previa) return; s[campo] = Math.max(0, Math.round((num(s[campo]) + d) * 10) / 10); render(); }
+function ajMetros(i, d) { const k = S.ses.cardio[i]; if (k.previa) return; k.metros = Math.max(0, Math.min(100000, (k.metros || 0) + d)); render(); }
+function hecha(i, j) { const s = S.ses.fuerza[i].series[j]; if (s.previa) return; s.hecha = !s.hecha; render(); }
+function marcarTodo() { S.ses.fuerza.forEach(e => e.series.forEach(s => s.hecha = true)); S.ses.cardio.forEach(k => k.hecho = true); }
+
+/** El paciente puede parar y enviar igualmente. */
+function noTermine() {
+  sheet(`<div class="big">🤍</div><h3>¿Qué ha pasado?</h3><p style="text-align:center;font-weight:300;margin-top:0">Enviaremos a Fabio lo que hayas hecho.</p>
+  <div class="choice">${MOTIVOS_DIA.map(([e, m]) => `<button onclick="paraDia('${m}')"><span>${e}</span>${m}</button>`).join('')}</div>
+  <button class="btn ghost" style="margin-top:10px" onclick="cierra()">Seguir con los ejercicios</button>`);
+}
+function paraDia(m) { if (m === 'Tengo una crisis respiratoria' && !S.practica) avisar('Crisis respiratoria durante la sesión');
+  return paraDia0(m); }
+function paraDia0(m) { S.ses.completo = false; S.ses.motivoIncompleto = m; cierra(); ir('despues'); }
+
+/** Valores fuera de límite antes de empezar: aviso y posibilidad de corregir o volver a medir, sin bloqueo de tiempo. */
+function alertaInicio() {
+  const x = S.ses, seg = P.seguridad; x.intentos++;
+  if (!S.practica) API.llamar('registrarAviso', { semana: SEM().semana, dia: S.dia, antes: x.antes.sinPulsi ? { borg: x.antes.borg } : x.antes, accion: 'intento ' + x.intentos + (x.antes.sinPulsi ? ' (sin pulsioxímetro)' : '') }).catch(() => {});
+  const motivo = !x.antes.sinPulsi && x.antes.spo2 < seg.SPO2_MIN ? `Has marcado una saturación de ${x.antes.spo2 == 85 ? '85% o menos' : x.antes.spo2 + '%'} (por debajo de ${seg.SPO2_MIN}%).` : `Has marcado un ahogo de ${x.antes.borg} (más de ${seg.BORG_MAX}).`;
+  sheet(`<div class="big">✋</div><h3>${x.intentos > 1 ? 'Sigue sin estar bien para empezar' : 'Revisa antes de empezar'}</h3>
+  <p style="text-align:center;margin-top:0">${motivo}</p>
+  <ul><li>Si te has equivocado al tocar el número, corrígelo.</li><li>Si no, siéntate, respira despacio con los <b>labios fruncidos</b> y vuelve a medir en unos minutos.</li>
+  ${x.intentos > 1 ? '<li>Si sigue igual, hoy es mejor <b>no entrenar</b>. Si te encuentras mal, <b>llama a tu médico o al 112</b>.</li>' : ''}</ul>
+  <button class="btn gold" onclick="cierra()">Me he equivocado, corregir</button>
+  <button class="btn ghost" onclick="remedir()">He descansado, volver a medir</button>
+  <button class="btn ghost" onclick="cierra();enviarSesion(true)">Hoy no entreno</button>`);
+}
+function remedir() { S.ses.antes.spo2 = null; S.ses.antes.borg = null; S.ses.antes.fcOk = false; cierra(); render(); top0(); }
+function avisoFinal() {
+  sheet(`<div class="big">🧘</div><h3>Descansa antes de seguir</h3>
+  <ul><li>Siéntate y respira con los <b>labios fruncidos</b>.</li><li>Lo normal es que en unos minutos mejore.</li>
+  <li>Si no mejoras o te encuentras mal, <b>llama a tu médico o al 112</b>.</li></ul>
+  <p class="hint" style="text-align:center">Fabio recibirá un aviso de este registro.</p>
+  <button class="btn dark" onclick="crono(180,'Descansa y respira')">⏱ Descansar 3 minutos</button>
+  <button class="btn gold" onclick="cierra();ir('notas')">Ya estoy mejor, continuar</button>
+  <button class="btn ghost" onclick="cierra()">Me he equivocado, corregir</button>`);
+}
+
+async function enviarSesion(bloqueado) {
+  if (S.enviando) return;
+  if (S.practica) { S.recien = true; S.practicaBloq = !!bloqueado; ir('fin'); return; }
+  const x = S.ses, sem = SEM().semana;
+  const datos = { semana: sem, dia: S.dia, bloqueado, sinPulsi: { antes: !!x.antes.sinPulsi, despues: !bloqueado && !!x.despues.sinPulsi },
+    antes: x.antes.sinPulsi ? { spo2: '', fc: '', borg: x.antes.borg ?? 0 } : { spo2: x.antes.spo2 || 85, fc: x.antes.fc, borg: x.antes.borg ?? 0 } };
+  if (!bloqueado) Object.assign(datos, {
+    despues: x.despues.sinPulsi ? { spo2: '', fc: '', borg: x.despues.borg } : { spo2: x.despues.spo2, fc: x.despues.fc, borg: x.despues.borg }, animo: x.animo, nota: x.nota, completo: x.completo, motivoIncompleto: x.motivoIncompleto,
+    ejercicios: x.fuerza.map(e => ({ orden: e.orden, series: e.series.filter(s => s.hecha && !s.previa).map(s => ({ serie: s.serie, repes: s.repes, peso: s.peso })) })).filter(e => e.series.length),
+    cardio: x.cardio.filter(k => !k.previa).map(k => ({ indice: k.indice, hecho: !!k.hecho, distancia: (k.metros || 0) > 0 ? k.metros : undefined }))
+  });
+  S.enviando = true; render();
+  try {
+    await API.llamar('guardarSesion', datos);
+    P.sesiones.push({ semana: sem, dia: S.dia, completo: !bloqueado && x.completo, bloqueado, motivo: x.motivoIncompleto });
+    borraBorrador(S.dia); S.enviando = false; S.recien = true; ir('fin');
+  } catch (e) {
+    S.enviando = false; render();
+    sheet(`<div class="big">📶</div><h3>No se ha podido enviar</h3><p style="text-align:center">Revisa que tienes internet y vuelve a intentarlo. No se ha perdido nada.</p>
+    <button class="btn gold" onclick="cierra();enviarSesion(${bloqueado})">Volver a intentarlo</button><button class="btn ghost" onclick="cierra()">Cerrar</button>`);
+  }
+}
+async function enviarFb() {
+  if (S.guardando) return;
+  const t = S.fbTmp;
+  if (!t.c || (t.c === 'cambiar' && !t.motivo)) return falta();
+  const d = { semana: SEM().semana, decision: t.c, motivo: t.c === 'cambiar' ? t.motivo : '', texto: t.txt.trim() };
+  S.guardando = true;
+  try { await API.llamar('guardarSemana', d); S.guardando = false; P.valoraciones.push(d); S.fbEdit = false; render();
+    sheet('<div class="big">📨</div><h3>¡Enviado!</h3><p style="text-align:center;font-weight:300">Fabio lo verá en su panel y preparará tu próxima semana.</p><button class="btn gold" onclick="cierra()">Vale</button>');
+  } catch (e) { S.guardando = false; errorRed(); }
+}
+function editarFb() { const f = P.valoraciones.filter(v => v.semana === SEM().semana).pop(); S.fbTmp = { c: f.decision, motivo: f.motivo, txt: f.texto || '' }; S.fbEdit = true; render(); }
+function borgDiario(n) { S.dTmp.borg = n; render(); }
+async function guardaDiario() {
+  if (S.guardando) return;                 // evita guardar dos veces si se pulsa mientras se envía
+  if (S.dTmp.borg == null) return falta();
+  const d = { borg: S.dTmp.borg, texto: S.dTmp.txt.trim() };
+  S.guardando = true; render();
+  try {
+    await API.llamar('guardarDiario', d);
+    // una entrada por día: si ya había una de hoy, se sustituye
+    P.diario = (P.diario || []).filter(e => String(e.fecha).slice(0, 10) !== hoyISO());
+    P.diario.push({ fecha: new Date().toISOString(), borg: d.borg, texto: d.texto });
+    S.dTmp = { borg: null, txt: '' }; S.dEdit = false;
+  } catch (e) { errorRed(); }
+  S.guardando = false; render();
+}
+function abrirRecurso(i) {
+  const b = P.biblioteca[i];
+  if (b.video) return verVideo(b.video, b.titulo);
+  if (b.url) return sheet(`<div class="big">📄</div><h3>${esc(b.titulo)}</h3><a class="btn gold" style="text-align:center;text-decoration:none" href="${esc(b.url)}" target="_blank" rel="noopener">Abrir</a><button class="btn ghost" onclick="cierra()">Cerrar</button>`);
+  verVideo('', b.titulo);
+}
+function verVideo(id, titulo) {
+  S.vioVideo = true;
+  if (id && MODO === 'real') return sheet(`<h3>${esc(titulo)}</h3><iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="btn gold" style="margin-top:12px" onclick="cierra()">Cerrar</button>`);
+  sheet(`<div class="big">▶️</div><h3>Aquí se verá el vídeo</h3><p style="text-align:center;font-weight:300">En la versión real, el vídeo de YouTube de tu listado se reproduce aquí mismo.</p><button class="btn gold" onclick="cierra()">Cerrar</button>`);
+}
+function falta() { sheet('<div class="big">👆</div><h3>Te falta tocar una respuesta</h3><button class="btn gold" onclick="cierra()">Entendido</button>'); }
+const avisar = txt => API.llamar('registrarAviso', { semana: SEM().semana, dia: S.dia || '', accion: txt }).catch(() => {});
+const NO_PUEDO = [['🫁', 'Tengo una crisis respiratoria', 'Más ahogo, tos o flemas de lo normal'], ['🏥', 'Estoy ingresado o he ido a urgencias', ''],
+  ['🤒', 'Estoy enfermo por otra cosa', 'Gripe, fiebre, dolor…'], ['💊', 'Me han cambiado la medicación', ''], ['💬', 'Otro motivo', '']];
+const ALARMA = '<div class="alarma"><b>🚨 Llama al 112 si tienes:</b> mucho ahogo estando en reposo, dolor en el pecho, labios o uñas morados, o te notas confuso o muy adormilado.</div>';
+function noPuedo() {
+  sheet(`<div class="big">🤍</div><h3>¿Qué te pasa?</h3><p style="text-align:center;margin-top:0">Se lo diremos a Fabio para que pueda ayudarte.</p>
+  <div class="choice">${NO_PUEDO.map(([e, m, d], i) => `<button onclick="noPuedoEnvia(${i})"><span>${e}</span><div>${m}${d ? `<small>${d}</small>` : ''}</div></button>`).join('')}</div>
+  ${ALARMA}<button class="btn ghost" onclick="cierra()">Cancelar</button>`);
+}
+async function noPuedoEnvia(i) {
+  const m = NO_PUEDO[i][1], wa = `<a class="btn gold" href="${waURL('Hola Fabio, soy ' + P.nombre + '. Hoy no puedo entrenar: ' + m.toLowerCase() + '. ')}" target="_blank" rel="noopener">💬 Escribir a Fabio por WhatsApp</a>`;
+  sheet('<div class="big">📨</div><h3>Enviando el aviso…</h3>');
+  try { await API.llamar('registrarAviso', { semana: SEM().semana, accion: 'No puede entrenar: ' + m }); }
+  catch (e) { return sheet(`<div class="big">📶</div><h3>No se ha podido enviar</h3><p style="text-align:center">Revisa tu internet o escríbele directamente.</p>${wa}<button class="btn ghost" onclick="cierra()">Cerrar</button>`); }
+  sheet(`<div class="big">✅</div><h3>Fabio ha recibido tu aviso</h3><p style="text-align:center;margin-top:0">Descansa y cuídate. Si quieres contarle más, escríbele.</p>${ALARMA}${wa}<button class="btn ghost" onclick="cierra()">Cerrar</button>`);
+}
+
+/* ---------- Cronómetro de descanso ---------- */
+let TM = null;
+function segsDe(p) {
+  const t = String(p || '').toLowerCase(); let m;
+  if ((m = t.match(/(\d+)\s*[:']\s*(\d+)/))) return +m[1] * 60 + +m[2];
+  if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*m/))) return Math.round(parseFloat(m[1].replace(',', '.')) * 60);
+  if ((m = t.match(/(\d+)\s*(s|seg|")/))) return +m[1];
+  if ((m = t.match(/(\d+)/))) return +m[1] <= 10 ? +m[1] * 60 : +m[1];
+  return 60;
+}
+const cronoBtn = p => p ? `<button class="cronobtn" onclick="crono(${segsDe(p)},'Descanso entre series')">⏱ Cronometrar descanso · ${esc(p)}</button>` : '';
+function crono(seg, tit) {
+  paraCrono();
+  TM = { fin: Date.now() + seg * 1000, tot: seg, tit: tit || 'Descanso' };
+  try { TM.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => { if (TM) TM.lock = l; else l.release(); }).catch(() => {}); } catch (e) {}
+  pintaCrono(); TM.iv = setInterval(pintaCrono, 250);
+}
+function pintaCrono() {
+  if (!TM) return;
+  if (TM.pintado && !$('#ov').classList.contains('show')) return paraCrono();
+  const rest = Math.max(0, Math.ceil((TM.fin - Date.now()) / 1000)), C = 2 * Math.PI * 92;
+  if (!rest && !TM.acabado) { TM.acabado = true; clearInterval(TM.iv); try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {} pita(); }
+  const html = `<h3>⏱ ${esc(TM.tit)}</h3><div class="crono ${rest ? '' : 'fin'}"><svg viewBox="0 0 210 210"><circle cx="105" cy="105" r="92" class="cbg"/>
+    <circle cx="105" cy="105" r="92" class="cfg" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - rest / TM.tot)}"/></svg>
+    <div class="ctime">${rest ? Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0') : '¡Listo!'}</div></div>
+    ${rest ? `<p style="text-align:center;margin-top:4px">Respira tranquilo con los labios fruncidos.</p>
+      <div class="row2"><button class="btn ghost" onclick="masCrono(30)">+30 s</button><button class="btn gold" onclick="paraCrono(true)">Terminar descanso</button></div>`
+    : `<p style="text-align:center;margin-top:4px"><b>Descanso terminado.</b> ¡A por la siguiente! 💪</p><button class="btn gold" onclick="paraCrono(true)">Vale</button>`}`;
+  if (!TM.pintado) { sheet(html); TM.pintado = true; } else $('#sheet').innerHTML = html;
+}
+function masCrono(s) { if (!TM) return; const ahora = Date.now(); if (TM.acabado) { TM.fin = ahora; TM.tot = 0; TM.acabado = false; clearInterval(TM.iv); TM.iv = setInterval(pintaCrono, 250); } TM.fin = Math.max(TM.fin, ahora) + s * 1000; TM.tot = Math.max(1, Math.ceil((TM.fin - ahora) / 1000)); pintaCrono(); }
+function paraCrono(cerrar) {
+  if (TM) { clearInterval(TM.iv); try { TM.lock && TM.lock.release(); } catch (e) {} try { TM.ac && TM.ac.close(); } catch (e) {} TM = null; }
+  if (cerrar) cierra();
+}
+function pita() {
+  const ac = TM && TM.ac; if (!ac) return;
+  try { [0, .35, .7].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.4, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t + .25);
+    o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .3); }); } catch (e) {}
+}
+function errorRed() { sheet('<div class="big">📶</div><h3>No se ha podido enviar</h3><p style="text-align:center">Revisa que tienes internet y vuelve a intentarlo.</p><button class="btn gold" onclick="cierra()">Vale</button>'); }
+function sheet(h) { $('#sheet').innerHTML = h; $('#ov').classList.add('show'); if (P) tour(); }
+function cierra() { $('#ov').classList.remove('show'); if (P) tour(); }
+function toggleFont() { S.fs = S.fs > 1 ? 1 : 1.18; document.documentElement.style.setProperty('--fs', S.fs); try { localStorage.setItem('magec-fs', S.fs); } catch (e) {} render(); }
+$('#ov').onclick = e => { if (e.target.id === 'ov') cierra(); };
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); top0(); });
+
+/* ════════════════════════ ARRANQUE ════════════════════════ */
+render();
+API.llamar('obtenerPlan').then(plan => {
+  P = plan; P.sesiones = P.sesiones || []; P.valoraciones = P.valoraciones || []; P.diario = P.diario || [];
+  S.semIdx = Math.max(0, P.semanas.length - 1);
+  if (!P.semanas.length) { $('#app').innerHTML = head('Hola, ' + esc(P.nombre), 'Tu rutina estará lista muy pronto') + '<main><div class="card">Fabio está preparando tu primera semana. Vuelve a entrar en un rato.</div></main>'; return; }
+  render();
+}).catch(() => {
+  $('#app').innerHTML = '<div class="loading"><div><div style="font-size:3em">🔗</div><h2>No se ha podido abrir tu rutina</h2><p>Comprueba tu conexión o pide a Fabio un enlace nuevo.</p></div></div>';
+});
+</script>
+</body>
+</html>
