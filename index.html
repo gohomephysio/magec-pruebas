@@ -22,7 +22,7 @@ if (/Android/i.test(navigator.userAgent)) document.write('<link rel="manifest" h
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#c9c4b8;font-family:"Lexend Deca",system-ui,sans-serif;color:var(--ink)}
 .phone{max-width:430px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;padding-bottom:110px;font-size:calc(17px*var(--fs))}
-.phone.withbar{padding-bottom:200px}
+.phone.withbar{padding-bottom:150px}
 h1,h2,h3,.serif{font-family:"Playfair Display",Georgia,serif}
 header{background:var(--dark);color:var(--sand);padding:16px 18px 24px;border-radius:0 0 24px 24px}
 header .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -43,6 +43,8 @@ main{padding:0 16px}
 .btn.gold{background:var(--gold);color:var(--dark)}
 .btn.dark{background:var(--dark);color:#fff}
 .btn.ghost{background:var(--sage-soft);color:var(--dark)}
+.btn.line{background:#fff;color:var(--dark);border:2px solid var(--dark)}
+.btn.sm{padding:13px;font-size:.95em}
 .btn:active{transform:scale(.98)}
 /* semana */
 .current{background:var(--card);border-radius:20px;padding:14px 16px;margin-top:-14px;box-shadow:0 4px 14px rgba(22,42,43,.08);display:flex;align-items:center;justify-content:space-between}
@@ -90,8 +92,9 @@ main{padding:0 16px}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{height:58px;border-radius:14px;border:0;background:var(--sage-soft);color:var(--dark);font:inherit;font-weight:700;cursor:pointer}
 .stepper .s{width:58px;font-size:.9em}.stepper .b{width:58px;font-size:1.8em}
-.stepper .val{flex:1;text-align:center;font-family:"Playfair Display",serif;font-size:2.3em;font-weight:700;line-height:1}
-.stepper .val small{display:block;font-family:"Lexend Deca",system-ui,sans-serif;font-size:.32em;color:var(--muted);font-weight:400;margin-top:4px}
+.stepper .val{flex:1;min-width:0;text-align:center;font-family:"Playfair Display",serif;font-size:2.3em;font-weight:700;line-height:1}
+.stepper .val small{display:block;font-family:"Lexend Deca",system-ui,sans-serif;font-size:.3em;color:var(--muted);font-weight:400;margin-top:4px}
+@media(max-width:380px){.stepper{gap:4px}.stepper .s,.stepper .b{width:46px;padding:0}.stepper .val small{font-size:.27em}}
 /* ejercicios */
 .ex{border-left:6px solid var(--gold)}
 .ex h3{margin:2px 0 8px;font-size:1.25em}
@@ -110,7 +113,7 @@ main{padding:0 16px}
 textarea{width:100%;min-height:100px;border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;resize:vertical;background:#fff;color:var(--dark)}
 .hint{color:var(--muted);font-size:.82em;margin:8px 0 0;font-weight:300}
 /* barra de acción fija */
-.actions{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(56px + env(safe-area-inset-bottom));width:100%;max-width:430px;padding:10px 16px;display:flex;gap:10px;background:linear-gradient(to top,var(--bg) 70%,rgba(235,232,225,0));z-index:5}
+.actions{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:430px;padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;background:linear-gradient(to top,var(--bg) 70%,rgba(235,232,225,0));z-index:5}
 .actions button{border:0;border-radius:16px;padding:17px 10px;font:inherit;font-weight:600;font-size:1.05em;cursor:pointer}
 .actions .prev{flex:1;background:var(--card);color:var(--dark);border:2px solid var(--dark)}
 .actions .next{flex:2;background:var(--gold);color:var(--dark);box-shadow:0 4px 12px rgba(227,178,60,.4)}
@@ -143,7 +146,7 @@ nav.tabs button.on{background:var(--gold);color:var(--dark)}
 /* hojas */
 .overlay{position:fixed;inset:0;background:rgba(22,42,43,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .overlay.show{display:flex}
-.sheet{background:var(--card);width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:24px 20px 30px;font-size:calc(17px*var(--fs))}
+.sheet{background:var(--card);width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:24px 20px calc(30px + env(safe-area-inset-bottom));font-size:calc(17px*var(--fs));max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet .big{font-size:3em;text-align:center}
 .sheet h3{text-align:center;margin:6px 0 10px;font-size:1.4em}
 .sheet ul{padding-left:20px;line-height:1.55}
@@ -259,14 +262,22 @@ const TOKEN = (() => {
     return enEnlace || localStorage.getItem('magec-t') || '';
   } catch (e) { return enEnlace; }
 })();
-const MODO = API_URL && TOKEN ? 'real' : 'demo';
+// Sin enlace personal nunca se enseñan datos de ejemplo por sorpresa: hay que pedir la demostración (#demo)
+const PIDE_DEMO = /demo/.test(location.hash);
+const MODO = API_URL && TOKEN && !PIDE_DEMO ? 'real' : 'demo';
+const SIN_ENLACE = !!API_URL && !TOKEN && !PIDE_DEMO;
+addEventListener('hashchange', () => location.reload()); // abrir un enlace nuevo con la app ya abierta
 
 const API = {
   async llamar(accion, datos) {
     if (MODO === 'demo') return DEMO.llamar(accion, datos);
-    const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ accion, token: TOKEN, datos: datos || {} }) });
-    const j = await r.json();
+    const corte = window.AbortController ? new AbortController() : null, reloj = corte && setTimeout(() => corte.abort(), 60000);
+    let j;
+    try {
+      const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: corte ? corte.signal : undefined,
+        body: JSON.stringify({ accion, token: TOKEN, datos: datos || {} }) });
+      j = await r.json();
+    } finally { clearTimeout(reloj); }
     if (!j.ok) throw new Error(j.error || 'Error');
     return j.datos;
   }
@@ -336,7 +347,9 @@ let S = { tab: 'rutina', semIdx: 0, dia: null, fase: 'antes', cat: 'Todo', fs: 1
 try { S.fs = JSON.parse(localStorage.getItem('magec-fs') || '1') || 1; } catch (e) {}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const hoyISO = () => new Date().toISOString().slice(0, 10);
+// Día en la hora del móvil (no en hora UTC: de madrugada daría el día anterior)
+const diaISO = f => { const d = new Date(f); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const hoyISO = () => diaISO(Date.now());
 const fecha = (iso, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(iso).toLocaleDateString('es-ES', o);
 document.documentElement.style.setProperty('--fs', S.fs);
 
@@ -353,10 +366,12 @@ function nuevaSesion(cont) {
     cont: !!cont, antes: { fc: 80, fcOk: false }, despues: { fc: 90, fcOk: false }, intentos: 0, animo: null, nota: '', completo: true, motivoIncompleto: '',
     fuerza: d.fuerza.map(e => ({ orden: e.orden, series: e.series.map(s => (cont && num(s.repes) > 0)
       ? { serie: s.serie, hecha: true, previa: true, repes: num(s.repes), peso: num(s.peso) }
-      : { serie: s.serie, hecha: false, repes: parseInt(s.repesObjetivo) || 0, peso: num(s.peso) || ultimoPeso(e.nombre, s.serie) }) })),
-    cardio: d.cardio.map(k => (cont && num(k.distancia) > 0) ? { indice: k.indice, hecho: true, previa: true } : { indice: k.indice, hecho: false, metros: 0 })
+      : { serie: s.serie, hecha: false, repes: Math.min(200, parseInt(s.repesObjetivo) || 0), peso: num(s.peso) || ultimoPeso(e.nombre, s.serie) }) })),
+    cardio: d.cardio.map(k => (cont && (num(k.distancia) > 0 || k.hecho || cardioHecho(d.dia))) ? { indice: k.indice, hecho: true, previa: true } : { indice: k.indice, hecho: false, metros: 0 })
   };
 }
+/** ¿El cardio de ese día ya se envió completo en una primera parte? (aunque no anotara metros) */
+const cardioHecho = n => (P.sesiones || []).some(q => { const m = String(q.cardio || '').match(/^(\d+)\/(\d+)$/); return q.semana === SEM().semana && q.dia === n && m && +m[1] > 0 && m[1] === m[2]; });
 /** Último peso registrado para ese ejercicio y serie en semanas anteriores (para precargar). */
 function ultimoPeso(nombre, serie) {
   for (let i = S.semIdx - 1; i >= 0; i--) for (const d of P.semanas[i].dias) for (const e of d.fuerza)
@@ -381,10 +396,10 @@ function head(title, sub, back, paso) {
 }
 function gridSat(o) {
   const v = o.spo2, min = P.seguridad.SPO2_MIN; let h = '<div class="grid">';
-  for (let n = 99; n >= 86; n--) h += `<button class="${n < min ? 'low' : ''} ${v == n ? 'sel' : ''}" onclick="setSat(${n})">${n}</button>`;
+  for (let n = 99; n >= 86; n--) h += `<button class="${n < min ? 'low' : ''} ${v == n ? 'sel' : ''}" onclick="setSat(${n})">${n === 99 ? '≥99' : n}</button>`;
   h += `<button class="low ${v == 85 ? 'sel' : ''}" onclick="setSat(85)">≤85</button></div>`;
   if (!v) return h + '<div class="satread empty">👆 Toca el número que marca tu pulsioxímetro</div>';
-  return h + `<div class="satread ${v < min ? 'low' : ''}">✓ Has marcado: ${v == 85 ? '85% o menos' : v + '%'}</div>`;
+  return h + `<div class="satread ${v < min ? 'low' : ''}">✓ Has marcado: ${v == 85 ? '85% o menos' : v == 99 ? '99% o más' : v + '%'}</div>`;
 }
 function borgUI(v, fn) {
   let h = '<div class="borg">';
@@ -426,7 +441,7 @@ function vSemana() {
   sem.dias.forEach(d => {
     const se = sesionDe(sem.semana, d.dia), nEj = d.fuerza.length + d.cardio.length;
     const cls = se ? (se.completo ? 'done' : 'part') : '';
-    const txt = se ? (se.bloqueado ? 'Hoy no pudiste empezar' : se.completo ? '¡Hecho! Toca para ver tu resumen' : act ? 'Primera parte enviada · toca para continuar' : 'Enviado sin terminar') : `${tiposDia(d)} · ${nEj} ejercicio${nEj > 1 ? 's' : ''}`;
+    const txt = se ? (se.bloqueado ? act ? 'No pudiste empezar · toca cuando estés mejor' : 'No pudiste empezar' : se.completo ? '¡Hecho! Fabio ya lo ha recibido' : act ? 'Primera parte enviada · toca para continuar' : 'Enviado sin terminar') : `${tiposDia(d)} · ${nEj} ejercicio${nEj > 1 ? 's' : ''}`;
     h += `<div class="day ${cls}" onclick="abreDia(${d.dia})"><div class="num">${se ? (se.completo ? '✓' : '!') : d.dia}</div>
     <div class="t"><b>Día ${d.dia}</b><span>${txt}</span></div><div class="go">›</div></div>`;
   });
@@ -450,7 +465,7 @@ function cardSemana() {
   const sem = SEM(), fb = (P.valoraciones || []).filter(v => v.semana === sem.semana).pop();
   const faltan = sem.dias.filter(d => !sesionDe(sem.semana, d.dia)).length;
   let h = '<h2 id="fbcard">¿Cómo va tu semana?</h2><div class="card">';
-  if (fb && !S.fbEdit) return h + `<div class="sentbox"><b>✓ Enviado a Fabio</b>${fb.decision === 'mantener' ? '👍 Quieres mantener tu semana igual' : '✏️ Te gustaría cambiar algo' + (fb.motivo ? ': ' + fb.motivo.toLowerCase() : '')}
+  if (fb && !S.fbEdit) return h + `<div class="sentbox"><b>✓ Enviado a Fabio</b>${fb.decision === 'mantener' ? '👍 Quieres mantener tu semana igual' : '✏️ Te gustaría cambiar algo' + (fb.motivo ? ': ' + esc(String(fb.motivo).toLowerCase()) : '')}
     ${fb.texto ? `<p>"${esc(fb.texto)}"</p>` : ''}</div><button class="btn ghost" style="margin-top:12px" onclick="editarFb()">Cambiar mi respuesta</button></div>`;
   const t = S.fbTmp;
   if (faltan) h += `<div class="hint" style="margin:0 0 12px">Te ${faltan === 1 ? 'queda 1 día' : 'quedan ' + faltan + ' días'} por hacer. Puedes enviarlo igualmente cuando quieras.</div>`;
@@ -723,15 +738,15 @@ function vDia0() {
     <p style="font-weight:300">Ya sabes cómo funciona. No se ha guardado nada: cuando vayas a entrenar de verdad, toca tu día en <b>Mi semana</b> y empieza.</p>
     <button class="btn gold" style="margin-top:10px" onclick="cierraGuia()">Ya sé hacerlo, volver a mi semana</button></div></main>`;
   const se = sesionDe(SEM().semana, d.dia) || {};
-  return head(T, se.bloqueado ? 'Hoy toca descansar' : '¡Enviado!', back, 4) + `<main><div class="card" style="text-align:center;padding:28px 16px">
+  return head(T, se.bloqueado ? 'Toca descansar' : '¡Enviado!', back, 4) + `<main><div class="card" style="text-align:center;padding:28px 16px">
     <div style="font-size:3.4em">${se.bloqueado ? '🧘' : se.completo ? '🎉' : '💪'}</div>
     <h2 style="margin:6px 0">${se.bloqueado ? 'Descansa y cuídate' : se.completo ? `¡Muy bien, ${esc(P.nombre)}!` : se.motivo === 'Lo haré en dos momentos' ? 'Primera parte guardada' : 'Gracias por enviarlo'}</h2>
-    <p style="font-weight:300">${se.bloqueado ? 'Fabio sabrá que hoy no pudiste empezar.' : se.completo ? 'Fabio ha recibido tu registro de hoy.' : se.motivo === 'Lo haré en dos momentos' ? 'Fabio ya ve lo que has hecho. Cuando quieras seguir, continúa el día: te pediremos medirte de nuevo.' : 'Fabio verá lo que pudiste hacer y por qué paraste.'}</p>
-    ${parcial(se) && esActual() ? '<button class="btn gold" style="margin-top:10px" onclick="continuarDia()">Continuar el día</button>' : ''}</div></main>`;
+    <p style="font-weight:300">${se.bloqueado ? 'Fabio sabrá que no pudiste empezar. Cuando te encuentres mejor, puedes hacer este día.' : se.completo ? 'Fabio ha recibido tu registro de hoy.' : se.motivo === 'Lo haré en dos momentos' ? 'Fabio ya ve lo que has hecho. Cuando quieras seguir, continúa el día: te pediremos medirte de nuevo.' : 'Fabio verá lo que pudiste hacer y por qué paraste.'}</p>
+    ${(parcial(se) || se.bloqueado) && esActual() ? `<button class="btn gold" style="margin-top:10px" onclick="continuarDia()">${se.bloqueado ? 'Ya estoy mejor, hacer este día' : 'Continuar el día'}</button>` : ''}</div></main>`;
 }
 
 function vDiario() {
-  const hoy = hoyISO(), eHoy = (P.diario || []).filter(e => String(e.fecha).slice(0, 10) === hoy).pop();
+  const hoy = hoyISO(), eHoy = (P.diario || []).filter(e => diaISO(e.fecha) === hoy).pop();
   let h = head('Mi diario', 'Cómo me encuentro cada día') + `<main><h2>Hoy, ${fecha(new Date().toISOString(), { day: 'numeric', month: 'long' })}</h2>`;
   const ensayo = diarioGuiaOn();
   if (ensayo) h = h.replace('<main>', '<main><div class="practica">🎓 PRÁCTICA CON TU DIARIO<small>Es un ensayo para aprender: no se guarda nada ni le llega nada a Fabio.</small></div>');
@@ -741,7 +756,7 @@ function vDiario() {
     const [n, f, l, c] = BORG[eHoy.borg];
     h += `<div class="card"><div class="saved">✓ Ya has escrito en tu diario hoy</div>
     <div class="entry" style="margin-top:12px"><div class="dot" style="background:${c}">${n}</div><div><div class="l">${f} ${l}</div>${eHoy.texto ? `<p>${esc(eHoy.texto)}</p>` : ''}</div></div>
-    <button class="btn ghost" style="margin-top:14px" onclick="S.dTmp={borg:${eHoy.borg},txt:P.diario.filter(e=>String(e.fecha).slice(0,10)===hoyISO()).pop().texto||''};S.dEdit=true;render()">Cambiar o añadir algo</button></div>`;
+    <button class="btn ghost" style="margin-top:14px" onclick="editarDiario()">Cambiar o añadir algo</button></div>`;
   } else {
     h += `<div class="card" id="dAhogo"><div class="q">🌬️ ¿Cuánto ahogo has tenido hoy?</div>${borgUI(S.dTmp.borg, 'borgDiario')}</div>
     <div class="card" id="dTexto"><div class="q">💬 ¿Quieres contar algo de tu día?</div>
@@ -751,7 +766,8 @@ function vDiario() {
   }
   h += '<h2>Mis últimos 7 días</h2><div class="card" id="dSemana"><div class="strip">';
   for (let i = 6; i >= 0; i--) {
-    const f = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), e = (P.diario || []).filter(x => String(x.fecha).slice(0, 10) === f).pop();
+    const h0 = new Date(); h0.setHours(12, 0, 0, 0); h0.setDate(h0.getDate() - i);
+    const f = diaISO(h0), e = (P.diario || []).filter(x => diaISO(x.fecha) === f).pop();
     h += `<div><i style="${e ? `background:${BORG[e.borg][3]}` : 'background:none;border:2px dashed var(--line)'}">${e ? e.borg : ''}</i>${i === 0 ? 'Hoy' : fecha(f + 'T12:00', { weekday: 'short' })}</div>`;
   }
   h += '</div><p class="hint">El número es tu nivel de ahogo de ese día.</p></div><h2 id="dHistoria">Mi historia</h2>';
@@ -767,7 +783,7 @@ function vBiblio() {
   const lib = P.biblioteca || [], cats = ['Todo', ...new Set(lib.map(b => b.categoria))];
   const IC = { 'Vídeo': '▶️', 'PDF': '📄', 'Enlace': '🔗' };
   let h = head('Biblioteca', 'Vídeos y guías para tu día a día') + `<main><div class="cats">
-  ${cats.map(c => `<button class="${S.cat === c ? 'on' : ''}" onclick="S.cat='${esc(c)}';render()">${esc(c)}</button>`).join('')}</div>`;
+  ${cats.map(c => `<button class="${S.cat === c ? 'on' : ''}" onclick="S.cat=this.textContent;render()">${esc(c)}</button>`).join('')}</div>`;
   lib.filter(b => S.cat === 'Todo' || b.categoria === S.cat).forEach((b, i) => {
     h += `<div class="card"><div class="res" onclick="abrirRecurso(${lib.indexOf(b)})"><div class="ic">${IC[b.tipo] || '📄'}</div>
     <div><b>${esc(b.titulo)}</b><span>${esc(b.categoria)} · ${esc(b.tipo)}</span></div></div></div>`;
@@ -782,9 +798,9 @@ function barra() {
   if (!P || S.tab !== 'rutina' || S.dia == null) { a.style.display = 'none'; $('#app').classList.remove('withbar'); return; }
   a.style.display = 'flex'; $('#app').classList.add('withbar');
   const x = S.ses; let prev = '‹ Atrás', next = 'Siguiente ›', ok = true;
-  if (S.fase === 'antes') { prev = '‹ Mi semana'; next = 'Empezar ejercicios ›'; ok = (x.antes.sinPulsi || x.antes.spo2) && x.antes.borg != null; }
+  if (S.fase === 'antes') { prev = '‹ Mi semana'; next = 'Empezar ejercicios ›'; ok = medOk(x.antes); }
   if (S.fase === 'ejercicios') next = 'He terminado ›';
-  if (S.fase === 'despues') ok = (x.despues.sinPulsi || x.despues.spo2) && x.despues.borg != null;
+  if (S.fase === 'despues') ok = medOk(x.despues);
   if (S.fase === 'notas') next = S.enviando ? 'Enviando…' : 'Enviar a Fabio ✓';
   if (S.fase === 'fin') { prev = '‹ Mi semana'; next = 'Volver a mi semana'; }
   a.innerHTML = `<button class="prev" onclick="atras()">${prev}</button><button class="next ${ok && !S.enviando ? '' : 'off'}" onclick="adelante()">${next}</button>`;
@@ -812,18 +828,20 @@ const top0 = () => scrollTo(0, 0);
 function irSemana(i) { S.semIdx = i; S.fbEdit = false; render(); top0(); }
 const parcial = se => !!se && !se.completo && !se.bloqueado;
 const kBorr = n => 'magec-b-' + String(TOKEN).slice(-10) + '-' + SEM().semana + '-' + n;
+// Si Fabio corrige la semana, un borrador de la rutina anterior ya no vale
+const firma = d => d.fuerza.map(e => e.nombre + ':' + e.series.map(q => q.serie).join('')).concat(d.cardio.map(k => k.protocolo)).join('|');
 /** El borrador del día se guarda en el móvil: si cierra la app a medias, no pierde lo hecho. */
 function guardaBorrador() {
   try {
     if (!P || !S.ses || S.dia == null || S.practica || S.fase === 'fin' || S.tab === 'biblioteca' || S.tab === 'diario' || S.enviando) return;
-    const x = S.ses; if (S.fase === 'antes' && !x.antes.spo2) return;
-    localStorage.setItem(kBorr(S.dia), JSON.stringify({ f: hoyISO(), fase: S.fase, ses: x }));
+    const x = S.ses; if (S.fase === 'antes' && !x.antes.spo2 && x.antes.borg == null) return;
+    localStorage.setItem(kBorr(S.dia), JSON.stringify({ f: hoyISO(), rut: firma(DIA()), fase: S.fase, ses: x }));
   } catch (e) {}
 }
 function leeBorrador(n) {
   try {
     const b = JSON.parse(localStorage.getItem(kBorr(n)) || 'null'), d = SEM().dias.find(q => q.dia === n);
-    if (!b || b.f !== hoyISO() || !b.ses || b.ses.fuerza.length !== d.fuerza.length || b.ses.cardio.length !== d.cardio.length) return null;
+    if (!b || b.f !== hoyISO() || !b.ses || !d || b.rut !== firma(d)) return null;
     return b;
   } catch (e) { return null; }
 }
@@ -832,7 +850,7 @@ function abreDia(n) {
   S.dia = n;
   S.practica = esActual() && practicaOn();
   if (S.practica) { S.ses = nuevaSesion(); S.fase = 'antes'; S.tourEj = 0; S.tourMax = 0; S.tourAtras = 0; S.tourNat = null; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); return; }
-  const se = sesionDe(SEM().semana, n), b = esActual() && (!se || parcial(se)) ? leeBorrador(n) : null;
+  const se = sesionDe(SEM().semana, n), b = esActual() && (!se || !se.completo) ? leeBorrador(n) : null;
   if (b) {
     S.ses = b.ses; S.fase = b.fase; render(); top0();
     return sheet('<div class="big">💾</div><h3>Hemos recuperado lo que llevabas</h3><p style="text-align:center">Puedes seguir justo donde lo dejaste.</p><button class="btn gold" onclick="cierra()">Vale</button>');
@@ -842,7 +860,7 @@ function abreDia(n) {
   render(); top0();
 }
 /** Segunda parte del día: vuelve a medir y solo pide lo que falta; lo ya enviado queda marcado y no se reenvía. */
-function continuarDia() { S.ses = nuevaSesion(true); S.fase = 'antes'; render(); top0(); }
+function continuarDia() { S.recien = false; S.ses = nuevaSesion((P.sesiones || []).some(q => q.semana === SEM().semana && q.dia === S.dia && !q.bloqueado)); S.fase = 'antes'; render(); top0(); }
 function volver() { S.recien = false; S.practica = false;
   return volver0(); }
 function volver0() { S.dia = null; render(); top0(); }
@@ -860,7 +878,8 @@ function adelante() {
   }
   if (S.fase === 'ejercicios') {
     const pend = x.fuerza.reduce((t, e) => t + e.series.filter(s => !s.hecha).length, 0) + x.cardio.filter(k => !k.hecho).length;
-    if (pend && x.completo) return sheet(`<div class="big">📝</div><h3>Te ${pend === 1 ? 'queda 1 serie' : 'quedan ' + pend + ' series'} sin marcar</h3>
+    if (!pend) { x.completo = true; x.motivoIncompleto = ''; }
+    if (pend) return sheet(`<div class="big">📝</div><h3>Te ${pend === 1 ? 'queda 1 serie' : 'quedan ' + pend + ' series'} sin marcar</h3>
       <button class="btn gold" onclick="marcarTodo();cierra();ir('despues')">Lo he hecho todo, marcarlo</button>
       <button class="dosmom" onclick="cierra();paraDia('Lo haré en dos momentos')">🕐 Lo haré en dos momentos</button>
       <button class="incompleto" onclick="cierra();noTermine()">No he podido terminar</button>
@@ -882,7 +901,7 @@ function fcConfirma() { fase().fcOk = true; render(); }
 function ajSerie(i, j, campo, d) { const s = S.ses.fuerza[i].series[j]; if (s.previa) return; s[campo] = Math.max(0, Math.round((num(s[campo]) + d) * 10) / 10); render(); }
 function ajMetros(i, d) { const k = S.ses.cardio[i]; if (k.previa) return; k.metros = Math.max(0, Math.min(100000, (k.metros || 0) + d)); render(); }
 function hecha(i, j) { const s = S.ses.fuerza[i].series[j]; if (s.previa) return; s.hecha = !s.hecha; render(); }
-function marcarTodo() { S.ses.fuerza.forEach(e => e.series.forEach(s => s.hecha = true)); S.ses.cardio.forEach(k => k.hecho = true); }
+function marcarTodo() { S.ses.fuerza.forEach(e => e.series.forEach(s => s.hecha = true)); S.ses.cardio.forEach(k => k.hecho = true); S.ses.completo = true; S.ses.motivoIncompleto = ''; }
 
 /** El paciente puede parar y enviar igualmente. */
 function noTermine() {
@@ -927,11 +946,17 @@ async function enviarSesion(bloqueado) {
   if (!bloqueado) Object.assign(datos, {
     despues: x.despues.sinPulsi ? { spo2: '', fc: '', borg: x.despues.borg } : { spo2: x.despues.spo2, fc: x.despues.fc, borg: x.despues.borg }, animo: x.animo, nota: x.nota, completo: x.completo, motivoIncompleto: x.motivoIncompleto,
     ejercicios: x.fuerza.map(e => ({ orden: e.orden, series: e.series.filter(s => s.hecha && !s.previa).map(s => ({ serie: s.serie, repes: s.repes, peso: s.peso })) })).filter(e => e.series.length),
-    cardio: x.cardio.filter(k => !k.previa).map(k => ({ indice: k.indice, hecho: !!k.hecho, distancia: (k.metros || 0) > 0 ? k.metros : undefined }))
+    cardio: x.cardio.map(k => ({ indice: k.indice, hecho: !!k.hecho, distancia: (k.metros || 0) > 0 ? k.metros : undefined }))
   });
   S.enviando = true; render();
   try {
     await API.llamar('guardarSesion', datos);
+    // Lo enviado se apunta también en la copia del móvil: así la segunda parte sabe qué está hecho
+    if (!bloqueado) {
+      const d = DIA();
+      datos.ejercicios.forEach(e => { const f = d.fuerza.find(q => q.orden === e.orden); f && e.series.forEach(q => { const z = f.series.find(w => w.serie === q.serie); if (z) { z.repes = q.repes; z.peso = q.peso; } }); });
+      datos.cardio.forEach(k => { const c = d.cardio[k.indice]; if (c && k.hecho) c.hecho = true; if (c && k.distancia) c.distancia = k.distancia; });
+    }
     P.sesiones.push({ semana: sem, dia: S.dia, completo: !bloqueado && x.completo, bloqueado, motivo: x.motivoIncompleto });
     borraBorrador(S.dia); S.enviando = false; S.recien = true; ir('fin');
   } catch (e) {
@@ -950,7 +975,8 @@ async function enviarFb() {
     sheet('<div class="big">📨</div><h3>¡Enviado!</h3><p style="text-align:center;font-weight:300">Fabio lo verá en su panel y preparará tu próxima semana.</p><button class="btn gold" onclick="cierra()">Vale</button>');
   } catch (e) { S.guardando = false; errorRed(); }
 }
-function editarFb() { const f = P.valoraciones.filter(v => v.semana === SEM().semana).pop(); S.fbTmp = { c: f.decision, motivo: f.motivo, txt: f.texto || '' }; S.fbEdit = true; render(); }
+function editarFb() { const f = P.valoraciones.filter(v => v.semana === SEM().semana).pop(); S.fbTmp = { c: f.decision, motivo: f.motivo, txt: String(f.texto || '') }; S.fbEdit = true; render(); }
+function editarDiario() { const e = P.diario.filter(q => diaISO(q.fecha) === hoyISO()).pop(); if (!e) return; S.dTmp = { borg: Number(e.borg), txt: String(e.texto || '') }; S.dEdit = true; render(); }
 function borgDiario(n) { S.dTmp.borg = n; render(); }
 async function guardaDiario() {
   if (diarioGuiaOn()) { if (S.dTmp.borg == null) return falta(); S.dNota = true; S.dHecha = true; S.dPaso = 0; render(); return; }
@@ -961,7 +987,7 @@ async function guardaDiario() {
   try {
     await API.llamar('guardarDiario', d);
     // una entrada por día: si ya había una de hoy, se sustituye
-    P.diario = (P.diario || []).filter(e => String(e.fecha).slice(0, 10) !== hoyISO());
+    P.diario = (P.diario || []).filter(e => diaISO(e.fecha) !== hoyISO());
     P.diario.push({ fecha: new Date().toISOString(), borg: d.borg, texto: d.texto });
     S.dTmp = { borg: null, txt: '' }; S.dEdit = false;
   } catch (e) { errorRed(); }
@@ -1001,6 +1027,7 @@ let TM = null;
 function segsDe(p) {
   const t = String(p || '').toLowerCase(); let m;
   if ((m = t.match(/(\d+)\s*[:']\s*(\d+)/))) return +m[1] * 60 + +m[2];
+  if ((m = t.match(/(\d+)\s*m[a-z]*\.?\s*(?:y\s*)?(\d+)\s*s/))) return +m[1] * 60 + +m[2];
   if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*m/))) return Math.round(parseFloat(m[1].replace(',', '.')) * 60);
   if ((m = t.match(/(\d+)\s*(s|seg|")/))) return +m[1];
   if ((m = t.match(/(\d+)/))) return +m[1] <= 10 ? +m[1] * 60 : +m[1];
@@ -1043,18 +1070,41 @@ function sheet(h) { $('#sheet').innerHTML = h; $('#ov').classList.add('show'); i
 function cierra() { $('#ov').classList.remove('show'); if (P) tour(); }
 function toggleFont() { S.fs = S.fs > 1 ? 1 : 1.18; document.documentElement.style.setProperty('--fs', S.fs); try { localStorage.setItem('magec-fs', S.fs); } catch (e) {} render(); }
 $('#ov').onclick = e => { if (e.target.id === 'ov') cierra(); };
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); top0(); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { if (!P || !P.semanas.length) return; S.tab = b.dataset.tab; render(); top0(); });
 
 /* ════════════════════════ ARRANQUE ════════════════════════ */
-render();
-API.llamar('obtenerPlan').then(plan => {
-  P = plan; P.sesiones = P.sesiones || []; P.valoraciones = P.valoraciones || []; P.diario = P.diario || [];
-  S.semIdx = Math.max(0, P.semanas.length - 1);
-  if (!P.semanas.length) { $('#app').innerHTML = head('Hola, ' + esc(P.nombre), 'Tu rutina estará lista muy pronto') + '<main><div class="card">Fabio está preparando tu primera semana. Vuelve a entrar en un rato.</div></main>'; return; }
+function ponPlan(plan) {
+  P = plan; P.sesiones = P.sesiones || []; P.valoraciones = P.valoraciones || []; P.diario = (P.diario || []).filter(e => BORG[e.borg]);
+  P.semanas = (P.semanas || []).filter(s => s.dias.length);   // una semana creada pero sin ejercicios todavía no se enseña
+  S.semIdx = Math.max(0, P.semanas.length - 1); S.cargado = Date.now();
+}
+function pantallaEspera() { $('#tabs').style.display = 'none'; $('#app').innerHTML = head('Hola, ' + esc(P.nombre), 'Tu rutina estará lista muy pronto') + '<main><div class="card">Fabio está preparando tu primera semana. Vuelve a entrar en un rato.</div><button class="btn gold" onclick="location.reload()">Volver a mirar</button></main>'; }
+function arranca() {
+  if (SIN_ENLACE) {
+    $('#tabs').style.display = 'none';
+    $('#app').innerHTML = '<div class="loading"><div style="padding:0 24px"><div style="font-size:3em">🔗</div><h2>Abre la app con tu enlace personal</h2><p>Es el que te envió Fabio por WhatsApp. Búscalo en vuestra conversación y tócalo.</p><a class="btn gold" href="' + waURL('Hola Fabio, no encuentro el enlace de mi app. ') + '" target="_blank" rel="noopener">💬 Pedírselo a Fabio</a><button class="linkbtn" style="margin-top:18px" onclick="location.hash=\'demo\'">Ver una demostración</button></div></div>';
+    return;
+  }
   render();
-}).catch(() => {
-  $('#app').innerHTML = '<div class="loading"><div><div style="font-size:3em">🔗</div><h2>No se ha podido abrir tu rutina</h2><p>Comprueba tu conexión o pide a Fabio un enlace nuevo.</p></div></div>';
+  API.llamar('obtenerPlan').then(plan => {
+    ponPlan(plan);
+    if (!P.semanas.length) return pantallaEspera();
+    render();
+  }).catch(e => {
+    const malo = /Enlace no válido/.test(e && e.message);
+    $('#app').innerHTML = `<div class="loading"><div style="padding:0 24px"><div style="font-size:3em">${malo ? '🔗' : '📶'}</div><h2>${malo ? 'Este enlace ya no funciona' : 'No se ha podido abrir tu rutina'}</h2><p>${malo ? 'Pide a Fabio un enlace nuevo.' : 'Comprueba tu conexión y vuelve a intentarlo.'}</p>
+      ${malo ? `<a class="btn gold" href="${waURL('Hola Fabio, mi enlace de la app ya no funciona. ')}" target="_blank" rel="noopener">💬 Escribir a Fabio</a>` : '<button class="btn gold" onclick="arranca()">Volver a intentarlo</button>'}</div></div>`;
+  });
+}
+// Con la app abierta en el móvil durante días, al volver a ella se comprueba si hay semana nueva o mensajes
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || MODO !== 'real' || !P || !P.semanas.length || S.refrescando || Date.now() - S.cargado < 5 * 60 * 1000) return;
+  const libre = () => S.dia == null && !S.enviando && !S.guardando && !S.fbTmp.c && !S.fbEdit && S.dTmp.borg == null && !S.dTmp.txt && !S.dForz && !S.dIni && !$('#ov').classList.contains('show');
+  if (!libre()) return;
+  S.refrescando = true;
+  API.llamar('obtenerPlan').then(p => { if (libre()) { ponPlan(p); if (P.semanas.length) render(); else pantallaEspera(); } }).catch(() => {}).finally(() => { S.refrescando = false; });
 });
+arranca();
 </script>
 </body>
 </html>
