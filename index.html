@@ -592,15 +592,41 @@ function tourPasos() {
   if (S.fase === 'fin') return { k: 'fin', els: [tq('#app main .card')], tit: '¡Lo has conseguido! 🎉', txt: S.practica ? 'Así será cada día: medirte, hacer tus ejercicios, volver a medirte y contárselo a Fabio. Esta vez era una práctica y no se ha guardado nada.' : 'Así será cada día: medirte, hacer tus ejercicios, volver a medirte y contarlo. Cada vez te resultará más fácil.', btn: S.practica ? 'Terminar la práctica' : 'Terminar la guía', act: 'cierraGuia()' };
   return null;
 }
+/* ---------- Guía de «Mi diario» ---------- */
+const diarioGuiaOn = () => !!S.dForz || lsGet(kG('diario')) !== 'off';
+function reiniciaDiario() { S.dIni = false; S.dNota = false; S.dHecha = false; S.dPaso = 0; S.dEdit = false; S.dTmp = { borg: null, txt: '' }; S.tourNat = null; S.tourAtras = 0; }
+function verGuiaDiario() { reiniciaDiario(); S.dForz = true; render(); top0(); }
+function cierraGuiaDiario() { S.dForz = false; lsSet(kG('diario'), 'off'); reiniciaDiario(); render(); top0(); }
+function tourDiario() {
+  const lista = [
+    { k: 'dhola', els: [], tit: 'Este es tu diario 📔', txt: 'Aquí cuentas cómo te encuentras cada día, entrenes o no. Vamos a hacer una <b>práctica</b>: no se guarda nada. Solo haz lo que se vaya iluminando.', btn: 'Empezar la práctica', act: 'S.dIni=true;tour()' },
+    { k: 'dahogo', n: 1, els: [tq('#dAhogo')], tit: '¿Cuánto ahogo has tenido hoy?', txt: 'Toca en la escala del <b>0</b> (nada) al <b>10</b> (lo máximo) el número que mejor describe tu día.' },
+    { k: 'dtexto', n: 2, els: [tq('#dTexto textarea')], tit: 'Cuenta algo de tu día', txt: 'Es opcional. Escribe cómo te has sentido o qué te ha costado. Si prefieres hablar, toca el 🎤 del teclado.', btn: 'Siguiente ›', act: 'S.dNota=true;tour()' },
+    { k: 'dguardar', n: 3, els: [tq('#dGuardar')], tit: 'Guárdalo', txt: 'Pulsa aquí. En esta práctica no se guardará nada.' }
+  ];
+  lista.forEach(p => { p.tot = 5; });
+  let st;
+  if (!S.dHecha) {
+    const nat = !S.dIni ? 0 : S.dTmp.borg == null ? 1 : !S.dNota ? 2 : 3;
+    st = conFlechas(lista, nat, '');
+  } else if (!S.dPaso) {
+    st = { k: 'dsemana', n: 4, tot: 5, els: [tq('#dSemana')], tit: 'Tus últimos 7 días', txt: 'De un vistazo ves tu ahogo de cada día. Los días sin número son los que no escribiste.', btn: 'Siguiente ›', act: 'S.dPaso=1;tour()', atras: 'S.dHecha=false;S.tourNat=null;render()' };
+  } else {
+    st = { k: 'dhistoria', n: 5, tot: 5, els: [tq('#dHistoria'), tq('#dHistoria ~ .entry')], tit: 'Tu historia', txt: 'Aquí queda todo lo que vas contando. Te ayuda a ver cómo avanzas.', btn: 'Terminar la práctica', act: 'cierraGuiaDiario()', atras: 'S.dPaso=0;tour()' };
+  }
+  st.salir = 'cierraGuiaDiario()';
+  return st;
+}
 function tour() {
   const T = $('#tour');
-  const st = P && (guiaOn() || finGuia()) && !$('#ov').classList.contains('show') ? tourPasos() : null;
+  const libre = P && !$('#ov').classList.contains('show');
+  const st = !libre ? null : S.tab === 'diario' ? (diarioGuiaOn() ? tourDiario() : null) : (guiaOn() || finGuia()) ? tourPasos() : null;
   document.body.classList.toggle('tourfoco', !!st && !st.fixed);
   if (!st) { T.classList.remove('on'); S.tourSt = null; S.tourK = null; return; }
   const nuevo = st.k !== S.tourK; S.tourK = st.k; S.tourSt = st;
   const B = T.querySelector('.bub');
   B.className = 'bub' + (nuevo ? ' anim' : '');
-  B.innerHTML = `<div class="bt"><span class="chip">${st.chip || (st.n ? `Paso ${st.n} de ${st.tot}` : 'Guía')}</span><button class="sk" onclick="cierraGuia()">Saltar guía ✕</button></div>
+  B.innerHTML = `<div class="bt"><span class="chip">${st.chip || (st.n ? `Paso ${st.n} de ${st.tot}` : 'Guía')}</span><button class="sk" onclick="${st.salir || 'cierraGuia()'}">Saltar guía ✕</button></div>
     <h4>${st.tit}</h4><p>${st.txt}</p><div class="nav">${st.atras ? `<button class="prev" onclick="${st.atras}">‹ Atrás</button>` : ''}${st.btn ? `<button class="go" onclick="${st.act}">${st.btn}</button>` : '<div class="mira">✨ Toca en la zona iluminada</div>'}</div>`;
   if (nuevo) { void B.offsetWidth; }
   T.classList.add('on');
@@ -707,28 +733,33 @@ function vDia0() {
 function vDiario() {
   const hoy = hoyISO(), eHoy = (P.diario || []).filter(e => String(e.fecha).slice(0, 10) === hoy).pop();
   let h = head('Mi diario', 'Cómo me encuentro cada día') + `<main><h2>Hoy, ${fecha(new Date().toISOString(), { day: 'numeric', month: 'long' })}</h2>`;
-  if (eHoy && !S.dEdit) {
+  const ensayo = diarioGuiaOn();
+  if (ensayo) h = h.replace('<main>', '<main><div class="practica">🎓 PRÁCTICA CON TU DIARIO<small>Es un ensayo para aprender: no se guarda nada ni le llega nada a Fabio.</small></div>');
+  if (ensayo && S.dHecha) {
+    h += '<div class="card" id="dHecho"><div class="saved">✓ Así se verá cuando lo guardes (práctica)</div></div>';
+  } else if (eHoy && !S.dEdit && !ensayo) {
     const [n, f, l, c] = BORG[eHoy.borg];
     h += `<div class="card"><div class="saved">✓ Ya has escrito en tu diario hoy</div>
     <div class="entry" style="margin-top:12px"><div class="dot" style="background:${c}">${n}</div><div><div class="l">${f} ${l}</div>${eHoy.texto ? `<p>${esc(eHoy.texto)}</p>` : ''}</div></div>
     <button class="btn ghost" style="margin-top:14px" onclick="S.dTmp={borg:${eHoy.borg},txt:P.diario.filter(e=>String(e.fecha).slice(0,10)===hoyISO()).pop().texto||''};S.dEdit=true;render()">Cambiar o añadir algo</button></div>`;
   } else {
-    h += `<div class="card"><div class="q">🌬️ ¿Cuánto ahogo has tenido hoy?</div>${borgUI(S.dTmp.borg, 'borgDiario')}</div>
-    <div class="card"><div class="q">💬 ¿Quieres contar algo de tu día?</div>
+    h += `<div class="card" id="dAhogo"><div class="q">🌬️ ¿Cuánto ahogo has tenido hoy?</div>${borgUI(S.dTmp.borg, 'borgDiario')}</div>
+    <div class="card" id="dTexto"><div class="q">💬 ¿Quieres contar algo de tu día?</div>
     <textarea placeholder="Lo que hiciste, cómo te sentiste, algo que te costó o que te salió bien…" oninput="S.dTmp.txt=this.value">${esc(S.dTmp.txt)}</textarea>
     <p class="hint">Opcional. Toca el micrófono del teclado para hablar en vez de escribir.</p>
-    <button class="btn gold" style="margin-top:14px" ${S.guardando ? 'disabled' : ''} onclick="guardaDiario()">${S.guardando ? 'Guardando…' : 'Guardar en mi diario'}</button></div>`;
+    <button class="btn gold" id="dGuardar" style="margin-top:14px" ${S.guardando ? 'disabled' : ''} onclick="guardaDiario()">${S.guardando ? 'Guardando…' : 'Guardar en mi diario'}</button></div>`;
   }
-  h += '<h2>Mis últimos 7 días</h2><div class="card"><div class="strip">';
+  h += '<h2>Mis últimos 7 días</h2><div class="card" id="dSemana"><div class="strip">';
   for (let i = 6; i >= 0; i--) {
     const f = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), e = (P.diario || []).filter(x => String(x.fecha).slice(0, 10) === f).pop();
     h += `<div><i style="${e ? `background:${BORG[e.borg][3]}` : 'background:none;border:2px dashed var(--line)'}">${e ? e.borg : ''}</i>${i === 0 ? 'Hoy' : fecha(f + 'T12:00', { weekday: 'short' })}</div>`;
   }
-  h += '</div><p class="hint">El número es tu nivel de ahogo de ese día.</p></div><h2>Mi historia</h2>';
+  h += '</div><p class="hint">El número es tu nivel de ahogo de ese día.</p></div><h2 id="dHistoria">Mi historia</h2>';
   [...(P.diario || [])].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).forEach(e => {
     const [n, f, l, c] = BORG[e.borg];
     h += `<div class="card entry"><div class="dot" style="background:${c}">${n}</div><div style="flex:1"><div class="d">${fecha(e.fecha)}</div><div class="l">${f} ${l}</div>${e.texto ? `<p>${esc(e.texto)}</p>` : ''}</div></div>`;
   });
+  if (!ensayo) h += '<button class="cg" style="display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;cursor:pointer" onclick="verGuiaDiario()">❓ Ver la guía paso a paso</button>';
   return h + '</main>';
 }
 
@@ -922,6 +953,7 @@ async function enviarFb() {
 function editarFb() { const f = P.valoraciones.filter(v => v.semana === SEM().semana).pop(); S.fbTmp = { c: f.decision, motivo: f.motivo, txt: f.texto || '' }; S.fbEdit = true; render(); }
 function borgDiario(n) { S.dTmp.borg = n; render(); }
 async function guardaDiario() {
+  if (diarioGuiaOn()) { if (S.dTmp.borg == null) return falta(); S.dNota = true; S.dHecha = true; S.dPaso = 0; render(); return; }
   if (S.guardando) return;                 // evita guardar dos veces si se pulsa mientras se envía
   if (S.dTmp.borg == null) return falta();
   const d = { borg: S.dTmp.borg, texto: S.dTmp.txt.trim() };
