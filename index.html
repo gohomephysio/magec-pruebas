@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Método Magec · App del paciente</title>
+<meta name="theme-color" content="#162a2b">
+<meta name="application-name" content="Método Magec">
+<link rel="icon" href="icon-192.png">
+<script>
+// Solo Android: en iPhone el manifiesto podría hacer perder el enlace personal
+if (/Android/i.test(navigator.userAgent)) document.write('<link rel="manifest" href="manifest.webmanifest">');
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Lexend+Deca:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -182,6 +189,9 @@ body.tourfoco #actions{visibility:hidden}
 #tour h4{font-family:"Playfair Display",Georgia,serif;font-size:1.3em;margin:4px 0 6px;color:var(--dark);line-height:1.2}
 #tour p{margin:0;line-height:1.45;color:var(--dark)}
 #tour .go{width:100%;margin-top:12px;background:var(--gold);border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;color:var(--dark);cursor:pointer}
+#tour .nav{display:flex;gap:10px;margin-top:12px;align-items:center}
+#tour .nav .go,#tour .nav .mira{flex:1;margin-top:0}
+#tour .prev{background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 14px;font:inherit;font-weight:700;color:var(--dark);cursor:pointer;white-space:nowrap}
 #tour .mira{margin-top:10px;font-size:.85em;font-weight:600;color:var(--sage);animation:tlate 1.2s ease-in-out infinite}
 @keyframes tlate{50%{opacity:.45}}
 .tbtns{display:flex;gap:6px;align-items:center}
@@ -357,6 +367,10 @@ function ultimoPeso(nombre, serie) {
 /* ════════════════════════ PIEZAS ════════════════════════ */
 const WA = '34642575059';
 const waURL = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
+let instalar = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; if (P && S.dia == null) render(); });
+addEventListener('appinstalled', () => { instalar = null; if (P) render(); });
+function ponerEnInicio() { const e = instalar; if (!e) return; instalar = null; e.prompt(); e.userChoice.finally(() => render()); }
 function head(title, sub, back, paso) {
   return `<header><div class="top"><span class="brand">MÉTODO MAGEC</span>
   <span class="tbtns"><a class="afont wa" href="${waURL('Hola Fabio, soy ' + (P ? P.nombre : '') + '. ')}" target="_blank" rel="noopener">💬 WhatsApp</a>
@@ -418,6 +432,7 @@ function vSemana() {
   });
   if (act) h += '<button class="nopuedo" onclick="noPuedo()">🤒 Hoy no puedo entrenar</button>';
   if (act) h += cardSemana();
+  if (instalar) h += '<button class="btn gold" style="margin-top:16px" onclick="ponerEnInicio()">📲 Poner en la pantalla de mi móvil</button>';
   if (act && !guiaOn()) h += '<button class="cg" style="display:block;margin:18px auto 0;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;cursor:pointer" onclick="verGuia()">❓ Ver la guía paso a paso</button>';
   const otras = P.semanas.map((_, i) => i).filter(i => i !== S.semIdx).reverse();
   if (otras.length) {
@@ -459,7 +474,7 @@ const practicaOn = () => !!S.guiaForz || (!(P.sesiones || []).length && lsGet(kG
 const guiaOn = () => !!S.guiaForz || (!(P.sesiones || []).length && lsGet(kG('guia')) !== 'off') || (P.semanas.length === 2 && esActual() && modo2() === 'ayuda');
 function cierraGuia() { if (S.practica) { S.practica = false; S.dia = null; S.ses = null; S.recien = false; }
   S.guiaForz = false; S.tourEjOk = true; lsSet(kG('guia'), 'off'); if (modo2() === 'ayuda') lsSet(kG('m2'), 'solo'); render(); }
-function verGuia() { S.guiaForz = true; S.tourEj = 0; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); }
+function verGuia() { S.guiaForz = true; S.tourEj = 0; S.tourMax = 0; S.tourAtras = 0; S.tourNat = null; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); }
 function setModo2(m) { lsSet(kG('m2'), m); S.modoMsg = m; render(); }
 function guiaIntro() {
   return `<div class="guia"><b class="t">👋 PRIMERA VEZ · ASÍ FUNCIONA</b>
@@ -490,21 +505,39 @@ document.body.insertAdjacentHTML('beforeend', '<div id="tour"><div class="hole">
 const tq = sel => document.querySelector(sel);
 const tCard = sel => { const e = tq(sel); return e && e.closest('.card'); };
 const finGuia = () => S.dia != null && S.fase === 'fin' && (!!S.practica || ((P.sesiones || []).length === 1 && lsGet(kG('guia')) !== 'off'));
+// Muestra el paso que toca o, si se ha pulsado «Atrás», uno anterior de la misma pantalla
+function conFlechas(lista, nat, salir) {
+  if (nat < 0) nat = lista.length - 1;
+  if (S.tourNat !== lista[nat].k) { S.tourNat = lista[nat].k; S.tourAtras = 0; }
+  const v = Math.max(0, nat - (S.tourAtras || 0)), st = lista[v];
+  if (v < nat) { st.btn = 'Siguiente ›'; st.act = 'S.tourAtras--;tour()'; }
+  st.atras = v > 0 ? `S.tourAtras=${nat - v + 1};tour()` : salir;
+  return st;
+}
+function guiaIr(f) { S.tourAtras = 0; S.tourNat = null; if (f === 'ejercicios') { S.tourEjOk = false; S.tourEj = -1; } ir(f); }
+function guiaAEjercicios() { guiaIr('ejercicios'); }
 function tourPasos() {
   if (S.tab !== 'rutina') return null;
   if (S.dia == null) {
     if (!esActual()) return null;
     if (!lsGet(kG('hola'))) return { k: 'hola', els: [], tit: `¡Hola, ${esc(P.nombre)}! 👋`, txt: 'Primero haremos una <b>práctica</b> con tu rutina para que aprendas a usar la app. No se guarda nada. Solo tienes que hacer lo que se vaya iluminando.', btn: 'Empezar la práctica', act: "lsSet(kG('hola'),'1');tour()" };
     const d = tq('.day:not(.done)'); if (!d) return null;
-    return practicaOn() ? { k: 'dia', els: [d], tit: 'Empieza la práctica aquí', txt: 'Toca tu día. Haremos un ensayo paso a paso: no se guardará nada.' } : { k: 'dia', els: [d], tit: 'Empieza por aquí', txt: 'Toca tu día para empezar el entrenamiento de hoy.' };
+    const alSaludo = "lsSet(kG('hola'),'');tour()";
+    return Object.assign({ atras: alSaludo }, practicaOn() ? { k: 'dia', els: [d], tit: 'Empieza la práctica aquí', txt: 'Toca tu día. Haremos un ensayo paso a paso: no se guardará nada.' } : { k: 'dia', els: [d], tit: 'Empieza por aquí', txt: 'Toca tu día para empezar el entrenamiento de hoy.' });
   }
   const x = S.ses;
   if (S.fase === 'antes' || S.fase === 'despues') {
-    const f = fase(), pre = S.fase === 'despues', k = S.fase;
-    if (!f.sinPulsi && !f.spo2) return { k: k + 'sat', n: 1, tot: 3, els: [tCard('.grid')], tit: pre ? 'Vuelve a medirte: tu saturación' : 'Primero, marca tu saturación', txt: 'Ponte el pulsioxímetro en el dedo, espera a que el número se quede quieto y tócalo aquí. Si no tienes, abajo del todo hay un botón.' };
-    if (!f.sinPulsi && !f.fcOk) return { k: k + 'fc', n: 2, tot: 3, els: [tCard('.stepper')], tit: 'Ahora, tus pulsaciones', txt: `Ajusta con <b>+</b> y <b>−</b> hasta el número que marca tu pulsioxímetro. Si es <b>${f.fc}</b>, pulsa «Mi pulsioxímetro marca justo ${f.fc}».` };
-    if (f.borg == null) return { k: k + 'borg', n: 3, tot: 3, els: [tCard('.borg')], tit: 'Por último, ¿cuánto ahogo sientes?', txt: 'Toca en esta escala del <b>0</b> (nada) al <b>10</b> (lo máximo) el número que mejor te describe ahora.' };
-    return { k: k + 'ok', els: [tq('#actions .next')], fixed: true, tit: pre ? '¡Muy bien!' : '¡Listo, ya puedes empezar!', txt: pre ? 'Pulsa aquí para el último paso.' : 'Pulsa aquí para ir a tus ejercicios.' };
+    const f = fase(), pre = S.fase === 'despues', k = S.fase, lista = [];
+    if (!f.sinPulsi) {
+      lista.push({ k: k + 'sat', listo: !!f.spo2, els: [tCard('.grid')], tit: pre ? 'Vuelve a medirte: tu saturación' : 'Primero, marca tu saturación', txt: 'Ponte el pulsioxímetro en el dedo, espera a que el número se quede quieto y tócalo aquí. Si no tienes, abajo del todo hay un botón.' });
+      lista.push({ k: k + 'fc', listo: !!f.fcOk, els: [tCard('.stepper')], tit: 'Ahora, tus pulsaciones', txt: `Ajusta con <b>+</b> y <b>−</b> hasta el número que marca tu pulsioxímetro. Si es <b>${f.fc}</b>, pulsa «Mi pulsioxímetro marca justo ${f.fc}».` });
+    }
+    lista.push({ k: k + 'borg', listo: f.borg != null, els: [tCard('.borg')], tit: 'Por último, ¿cuánto ahogo sientes?', txt: 'Toca en esta escala del <b>0</b> (nada) al <b>10</b> (lo máximo) el número que mejor te describe ahora.' });
+    const tot = lista.length;
+    lista.forEach((p, i) => { p.n = i + 1; p.tot = tot; });
+    lista.push({ k: k + 'ok', els: [tq('#actions .next')], fixed: true, tit: pre ? '¡Muy bien!' : '¡Listo, ya puedes empezar!', txt: pre ? 'Pulsa aquí para el último paso.' : 'Pulsa aquí para ir a tus ejercicios.' });
+    let nat = lista.findIndex(p => !p.listo);
+    return conFlechas(lista, nat, pre ? 'guiaAEjercicios()' : 'volver()');
   }
   if (S.fase === 'ejercicios') {
     if (S.tourEjOk) return null;
@@ -536,18 +569,24 @@ function tourPasos() {
     if (bt.length) pasos.push({ k: 'bt', els: [], chip: '⚠️ Solo si hace falta', tit: 'Para casos excepcionales', txt: 'Al final de la página hay dos botones que <b>normalmente no tendrás que usar</b>: uno por si te cansas y prefieres terminar el día más tarde, y otro para avisar a Fabio si te encuentras mal y tienes que parar.' });
     pasos.push({ k: 'fine', els: [tq('#actions .next')], fixed: true, tit: 'Cuando lo acabes todo', txt: 'Pulsa «He terminado» para ir al último paso.', ult: true });
     let i = S.tourEj || 0;
-    while (pasos[i] && pasos[i].hecho && pasos[i].hecho()) i++;
-    S.tourEj = i;
+    if (i < 0) i = pasos.length - 1;
+    // Solo se saltan solos los pasos ya hechos cuando se avanza; al volver atrás se pueden repasar
+    while (i >= (S.tourMax || 0) && pasos[i] && pasos[i].hecho && pasos[i].hecho()) i++;
+    S.tourEj = i; S.tourMax = Math.max(S.tourMax || 0, i);
     const st = pasos[i]; if (!st) { S.tourEjOk = true; return null; }
     const sig = st.ult ? 'S.tourEjOk=true;tour()' : 'S.tourEj=(S.tourEj||0)+1;tour()';
-    return Object.assign(st, { n: i + 1, tot: pasos.length, btn: st.auto ? '' : (st.btn || (st.ult ? '¡A entrenar! 💪' : 'Siguiente ›')), act: sig });
+    const repaso = i < S.tourMax;
+    return Object.assign(st, { n: i + 1, tot: pasos.length, btn: repaso ? 'Siguiente ›' : st.auto ? '' : (st.btn || (st.ult ? '¡A entrenar! 💪' : 'Siguiente ›')), act: sig,
+      atras: i > 0 ? 'S.tourEj--;tour()' : "guiaIr('antes')" });
   }
   if (S.fase === 'notas') {
     const b = tq('button[onclick*="S.ses.animo"]');
     const ta = tq('#app textarea');
-    if (!x.animo) return { k: 'animo', n: 1, tot: 3, els: [b && b.closest('.card')], tit: '¿Cómo te has sentido hoy?', txt: 'Toca la cara que mejor te describa.' };
-    if (!S.tourNota && ta) return { k: 'nota', n: 2, tot: 3, els: [ta.closest('.card')], tit: 'Cuéntale a Fabio cómo te has sentido', txt: 'Esta nota es muy valiosa para Fabio: escribe cómo te has notado, si algo te ha costado o te ha molestado. Si no te apetece escribir, toca el 🎤 del teclado y habla.', btn: 'Siguiente ›', act: 'S.tourNota=true;tour()' };
-    return { k: 'envia', n: 3, tot: 3, els: [tq('#actions .next')], fixed: true, tit: 'Ya casi está', txt: 'Pulsa aquí para enviárselo a Fabio.' };
+    const lista = [{ k: 'animo', n: 1, tot: 3, els: [b && b.closest('.card')], tit: '¿Cómo te has sentido hoy?', txt: 'Toca la cara que mejor te describa.' }];
+    if (ta) lista.push({ k: 'nota', n: 2, tot: 3, els: [ta.closest('.card')], tit: 'Cuéntale a Fabio cómo te has sentido', txt: 'Esta nota es muy valiosa para Fabio: escribe cómo te has notado, si algo te ha costado o te ha molestado. Si no te apetece escribir, toca el 🎤 del teclado y habla.', btn: 'Siguiente ›', act: 'S.tourNota=true;tour()' });
+    lista.push({ k: 'envia', n: 3, tot: 3, els: [tq('#actions .next')], fixed: true, tit: 'Ya casi está', txt: 'Pulsa aquí para enviárselo a Fabio.' });
+    const nat = !x.animo ? 0 : (!S.tourNota && ta) ? 1 : lista.length - 1;
+    return conFlechas(lista, nat, "guiaIr('despues')");
   }
   if (S.fase === 'fin' && !S.recien) return null;
   if (S.fase === 'fin') return { k: 'fin', els: [tq('#app main .card')], tit: '¡Lo has conseguido! 🎉', txt: S.practica ? 'Así será cada día: medirte, hacer tus ejercicios, volver a medirte y contárselo a Fabio. Esta vez era una práctica y no se ha guardado nada.' : 'Así será cada día: medirte, hacer tus ejercicios, volver a medirte y contarlo. Cada vez te resultará más fácil.', btn: S.practica ? 'Terminar la práctica' : 'Terminar la guía', act: 'cierraGuia()' };
@@ -562,7 +601,7 @@ function tour() {
   const B = T.querySelector('.bub');
   B.className = 'bub' + (nuevo ? ' anim' : '');
   B.innerHTML = `<div class="bt"><span class="chip">${st.chip || (st.n ? `Paso ${st.n} de ${st.tot}` : 'Guía')}</span><button class="sk" onclick="cierraGuia()">Saltar guía ✕</button></div>
-    <h4>${st.tit}</h4><p>${st.txt}</p>${st.btn ? `<button class="go" onclick="${st.act}">${st.btn}</button>` : '<div class="mira">✨ Toca en la zona iluminada</div>'}`;
+    <h4>${st.tit}</h4><p>${st.txt}</p><div class="nav">${st.atras ? `<button class="prev" onclick="${st.atras}">‹ Atrás</button>` : ''}${st.btn ? `<button class="go" onclick="${st.act}">${st.btn}</button>` : '<div class="mira">✨ Toca en la zona iluminada</div>'}</div>`;
   if (nuevo) { void B.offsetWidth; }
   T.classList.add('on');
   colocaTour(false);
@@ -761,7 +800,7 @@ function borraBorrador(n) { try { localStorage.removeItem(kBorr(n)); } catch (e)
 function abreDia(n) {
   S.dia = n;
   S.practica = esActual() && practicaOn();
-  if (S.practica) { S.ses = nuevaSesion(); S.fase = 'antes'; S.tourEj = 0; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); return; }
+  if (S.practica) { S.ses = nuevaSesion(); S.fase = 'antes'; S.tourEj = 0; S.tourMax = 0; S.tourAtras = 0; S.tourNat = null; S.tourEjOk = false; S.vioVideo = false; S.tourNota = false; render(); top0(); return; }
   const se = sesionDe(SEM().semana, n), b = esActual() && (!se || parcial(se)) ? leeBorrador(n) : null;
   if (b) {
     S.ses = b.ses; S.fase = b.fase; render(); top0();
